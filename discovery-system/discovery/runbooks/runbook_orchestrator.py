@@ -247,14 +247,11 @@ class RunbookOrchestrator:
         run = self._runs[run_id]
         run.status = "running"
         try:
-            from discovery.prediction.forecaster import PredictionForecaster
-            from discovery.prediction.monte_carlo import MonteCarloSimulator
-
             mission2 = Mission2IndustryDiscovery(
                 headless_api_url=self._headless_api_url,
                 council=self._council,
-                forecaster=self._forecaster if hasattr(self, "_forecaster") else PredictionForecaster(),
-                monte_carlo=self._monte_carlo if hasattr(self, "_monte_carlo") else MonteCarloSimulator(),
+                forecaster=self._forecaster,
+                monte_carlo=self._monte_carlo,
                 scorer=self._scorer,
                 failure_tracker=self._failure_tracker,
                 report_generator=self._report_generator,

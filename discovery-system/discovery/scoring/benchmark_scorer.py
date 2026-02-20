@@ -133,7 +133,7 @@ class BenchmarkScorer:
                     name=dim_name,
                     score=raw_score,
                     weight=weight,
-                    notes=self._build_notes(dim_name, raw_score, data),
+                    notes=self._build_notes(dim_name, raw_score),
                     improvement_potential=improve_potential,
                 )
             )
@@ -268,6 +268,6 @@ class BenchmarkScorer:
         return 50.0
 
     @staticmethod
-    def _build_notes(dim_name: str, score: float, data: dict[str, Any]) -> str:
+    def _build_notes(dim_name: str, score: float) -> str:
         level = "low" if score < 40 else "moderate" if score < 70 else "high"
         return f"{dim_name.replace('_', ' ').title()} is {level} ({score:.1f}/100)."

@@ -22,7 +22,6 @@ Industries/systems to auto-discover:
 
 from __future__ import annotations
 
-import asyncio
 import re
 import uuid
 from dataclasses import dataclass, field
@@ -190,13 +189,10 @@ class Mission1SeedCrawler:
                     failures.append({"url": search_url, "error": str(exc)})
                     if self._failure_tracker:
                         try:
-                            await asyncio.get_event_loop().run_in_executor(
-                                None,
-                                lambda: self._failure_tracker.record(  # noqa: B023
-                                    failure_type="search_failure",
-                                    query=kw,
-                                    details={"error": str(exc)},
-                                ),
+                            self._failure_tracker.record(
+                                failure_type="search_failure",
+                                query=kw,
+                                details={"error": str(exc)},
                             )
                         except Exception:
                             pass

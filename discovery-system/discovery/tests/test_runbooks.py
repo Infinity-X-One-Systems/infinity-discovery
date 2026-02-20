@@ -82,8 +82,6 @@ async def test_mission1_parse_list_response_lines():
 @pytest.mark.asyncio
 async def test_mission1_run_with_mocked_http():
     """Full run with all HTTP mocked via patch."""
-    from unittest.mock import AsyncMock, MagicMock, patch
-
     mock_response = MagicMock()
     mock_response.json.return_value = {"keywords": ["fintech", "blockchain"], "links": [], "text": "test"}
     mock_response.raise_for_status = MagicMock()
