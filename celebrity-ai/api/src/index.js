@@ -99,6 +99,11 @@ app.use((err, req, res, _next) => {
 let server;
 
 async function start() {
+  if (server) {
+    logger.warn('start() called while server is already running — ignoring');
+    return;
+  }
+
   await browserPool.init();
 
   server = app.listen(config.server.port, config.server.host, () => {

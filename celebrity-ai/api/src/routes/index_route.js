@@ -13,6 +13,9 @@ const router = Router();
 /** Lazily initialise Bull queue only when Redis is available */
 let queue;
 
+/** Maximum entries kept in the in-memory stub queue */
+const STUB_MAX_SIZE = 10_000;
+
 function getQueue() {
   if (queue) return queue;
   try {
@@ -27,6 +30,7 @@ function getQueue() {
     const submitted = [];
     queue = {
       add: async (data) => {
+        if (submitted.length >= STUB_MAX_SIZE) submitted.shift();
         submitted.push(data);
         return { id: uuidv4() };
       },

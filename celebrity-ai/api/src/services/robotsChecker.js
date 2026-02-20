@@ -82,7 +82,7 @@ class RobotsChecker {
 
     const robotsUrl = `${origin}/robots.txt`;
     try {
-      const { data } = await axios.get(robotsUrl, { timeout: 10_000 });
+      const { data } = await axios.get(robotsUrl, { timeout: config.robots.robotsFetchTimeoutMs });
       const rules = parseRobotsTxt(data);
       this._cache.set(origin, {
         rules,

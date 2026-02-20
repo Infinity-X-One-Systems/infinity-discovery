@@ -67,7 +67,9 @@ const config = {
   robots: {
     /** Honour robots.txt by default */
     respectRobots: process.env.RESPECT_ROBOTS !== 'false',
-    /** robots.txt cache TTL in seconds */
+    /** robots.txt fetch timeout (ms) */
+    robotsFetchTimeoutMs: parseInt(process.env.ROBOTS_FETCH_TIMEOUT_MS, 10) || 10_000,
+
     cacheTtlSecs: parseInt(process.env.ROBOTS_CACHE_TTL_SECS, 10) || 3600,
     /** User-agent string presented to robots.txt */
     userAgent: process.env.ROBOTS_USER_AGENT || 'ShadowBot',

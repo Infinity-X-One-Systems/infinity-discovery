@@ -18,7 +18,6 @@ const schema = Joi.object({
     respectRobots: Joi.boolean().default(config.robots.respectRobots),
     waitUntil: Joi.string().valid('load', 'domcontentloaded', 'networkidle').default('networkidle'),
     waitForSelector: Joi.string().max(500).optional(),
-    scripts: Joi.array().items(Joi.string()).default([]),
   }).default(),
 });
 
@@ -45,18 +44,10 @@ router.post('/', validate(schema), async (req, res) => {
       await page.waitForSelector(options.waitForSelector, { timeout: config.timeouts.selector });
     }
 
-    // Execute any caller-supplied evaluation scripts
-    const scriptResults = [];
-    for (const script of options.scripts) {
-      // eslint-disable-next-line no-await-in-loop
-      const result = await page.evaluate(script);
-      scriptResults.push(result);
-    }
-
     const html = await page.content();
 
     logger.info({ msg: 'Render complete', requestId, bytes: html.length });
-    return res.json({ requestId, url, html, scriptResults });
+    return res.json({ requestId, url, html });
   } finally {
     if (page) await browserPool.release(page);
   }

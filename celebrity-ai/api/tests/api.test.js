@@ -258,7 +258,6 @@ describe('POST /api/v1/render', () => {
     const res = await post('/api/v1/render', { url: 'https://example.com' });
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('html');
-    expect(res.body).toHaveProperty('scriptResults');
   });
 
   it('returns 403 when robots disallows', async () => {
