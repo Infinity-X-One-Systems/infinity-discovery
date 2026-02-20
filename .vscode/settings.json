@@ -1,0 +1,139 @@
+{
+  // ---------------------------------------------------------------------------
+  // Infinity Discovery — VS Code Settings
+  // Docker mesh: ollama:11434, api:3000, discovery:8000, runbook:8001
+  // Default local path: C:\AI\SINGULARITY_PRIME\infinity-discovery  (Windows)
+  //                  or ~/infinity-discovery  (Linux/macOS)
+  // ---------------------------------------------------------------------------
+
+  // Python
+  "python.defaultInterpreterPath": "${workspaceFolder}/discovery-system/discovery/.venv/bin/python",
+  "python.analysis.extraPaths": ["${workspaceFolder}/discovery-system/discovery"],
+  "python.analysis.typeCheckingMode": "basic",
+  "python.formatting.provider": "none",
+  "[python]": {
+    "editor.defaultFormatter": "ms-python.black-formatter",
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": "explicit"
+    }
+  },
+  "isort.args": ["--profile", "black"],
+  "flake8.args": ["--max-line-length=120", "--extend-ignore=E203,W503"],
+
+  // Node.js / JavaScript
+  "[javascript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+
+  // Editor
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "editor.rulers": [120],
+  "editor.bracketPairColorization.enabled": true,
+  "editor.guides.bracketPairs": "active",
+  "editor.suggestSelection": "first",
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "files.eol": "\n",
+
+  // File associations
+  "files.associations": {
+    "*.env.example": "dotenv",
+    "docker-compose*.yml": "dockercompose",
+    "*.j2": "jinja"
+  },
+
+  // Exclude build / cache artifacts from explorer
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.mypy_cache": true,
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/dist": true,
+    "**/.venv": true,
+    "**/venv": true
+  },
+
+  // Search exclusions
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/dist": true,
+    "**/__pycache__": true,
+    "**/.venv": true,
+    "discovery-system/discovery/results": true
+  },
+
+  // Docker Compose integration
+  "docker.composeFile": "${workspaceFolder}/discovery-system/docker-compose.yml",
+
+  // Ollama — Copilot / AI tools
+  "continue.modelSettings": [
+    {
+      "title": "Ollama Llama3 (Local)",
+      "provider": "ollama",
+      "model": "llama3",
+      "apiBase": "http://localhost:11434"
+    },
+    {
+      "title": "Ollama CodeLlama (Local)",
+      "provider": "ollama",
+      "model": "codellama",
+      "apiBase": "http://localhost:11434"
+    }
+  ],
+
+  // Terminal
+  "terminal.integrated.env.windows": {
+    "PYTHONPATH": "${workspaceFolder}/discovery-system/discovery",
+    "OLLAMA_BASE_URL": "http://localhost:11434",
+    "DISCOVERY_URL": "http://localhost:8000",
+    "RUNBOOK_URL": "http://localhost:8001"
+  },
+  "terminal.integrated.env.linux": {
+    "PYTHONPATH": "${workspaceFolder}/discovery-system/discovery",
+    "OLLAMA_BASE_URL": "http://localhost:11434",
+    "DISCOVERY_URL": "http://localhost:8000",
+    "RUNBOOK_URL": "http://localhost:8001"
+  },
+  "terminal.integrated.env.osx": {
+    "PYTHONPATH": "${workspaceFolder}/discovery-system/discovery",
+    "OLLAMA_BASE_URL": "http://localhost:11434",
+    "DISCOVERY_URL": "http://localhost:8000",
+    "RUNBOOK_URL": "http://localhost:8001"
+  },
+
+  // Git
+  "git.autofetch": true,
+  "git.confirmSync": false,
+
+  // Spell checker
+  "cSpell.words": [
+    "ollama", "groq", "qdrant", "llama", "gemma", "mistral", "nomic",
+    "runbook", "runbooks", "uvicorn", "fastapi", "pydantic", "aiohttp",
+    "playwright", "structlog", "weasyprint", "jinja", "asyncpg",
+    "seedstore", "browserPool", "proxyManager", "robotsChecker",
+    "InfinityXOne", "infinity", "SINGULARITY", "vizual"
+  ],
+
+  // Test runner
+  "python.testing.pytestEnabled": true,
+  "python.testing.pytestArgs": [
+    "discovery-system/discovery/tests",
+    "--tb=short",
+    "-v"
+  ],
+  "jest.jestCommandLine": "npm test --",
+  "jest.rootPath": "${workspaceFolder}/discovery-system/api"
+}

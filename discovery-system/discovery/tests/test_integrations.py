@@ -280,3 +280,166 @@ def test_benchmark_scorer_custom_weights():
     # Custom weights only have 2 dimensions but all 8 are scored
     sc = scorer.score("Custom Corp", {"user_happiness": 80, "profitability": 70})
     assert 0 <= sc.composite_score <= 100
+
+
+# ---------------------------------------------------------------------------
+# OllamaConnector — graceful degradation when server unreachable
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_ollama_connector_chat_fails_without_server():
+    """OllamaConnector should raise when Ollama server is unreachable."""
+    from discovery.integrations.llm_connectors import OllamaConnector
+
+    connector = OllamaConnector()
+    # Override to a guaranteed-unreachable address
+    connector._base = "http://127.0.0.1:19999"
+    with pytest.raises(Exception):
+        await connector.chat([{"role": "user", "content": "hello"}])
+
+
+@pytest.mark.asyncio
+async def test_ollama_connector_embed_fails_without_server():
+    from discovery.integrations.llm_connectors import OllamaConnector
+
+    connector = OllamaConnector()
+    connector._base = "http://127.0.0.1:19999"
+    with pytest.raises(Exception):
+        await connector.embed("test text")
+
+
+def test_ollama_connector_reads_env(monkeypatch):
+    """OllamaConnector should honour OLLAMA_BASE_URL and OLLAMA_MODEL env vars."""
+    from discovery.integrations.llm_connectors import OllamaConnector
+
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://custom-host:11434")
+    monkeypatch.setenv("OLLAMA_MODEL", "mistral")
+    monkeypatch.setenv("OLLAMA_EMBED_MODEL", "mxbai-embed-large")
+    c = OllamaConnector()
+    assert c._base == "http://custom-host:11434"
+    assert c._model == "mistral"
+    assert c._embed_model == "mxbai-embed-large"
+
+
+# ---------------------------------------------------------------------------
+# GroqConnector — graceful degradation without API key
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_groq_connector_chat_fails_without_key(monkeypatch):
+    """GroqConnector should raise RuntimeError when API key is absent."""
+    from discovery.integrations.llm_connectors import GroqConnector
+
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    connector = GroqConnector()
+    connector._api_key = None
+    with pytest.raises(RuntimeError, match="GROQ_API_KEY"):
+        await connector.chat([{"role": "user", "content": "hello"}])
+
+
+@pytest.mark.asyncio
+async def test_groq_connector_embed_returns_mock_vector(monkeypatch):
+    """GroqConnector.embed falls back to MockLLMConnector vector (no key needed)."""
+    from discovery.integrations.llm_connectors import GroqConnector
+
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    connector = GroqConnector()
+    connector._api_key = None
+    embedding = await connector.embed("test text")
+    assert isinstance(embedding, list)
+    assert len(embedding) == 384
+
+
+def test_groq_connector_reads_env(monkeypatch):
+    """GroqConnector should honour GROQ_API_KEY and GROQ_MODEL env vars."""
+    from discovery.integrations.llm_connectors import GroqConnector
+
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test123")
+    monkeypatch.setenv("GROQ_MODEL", "mixtral-8x7b-32768")
+    c = GroqConnector()
+    assert c._api_key == "gsk_test123"
+    assert c._model == "mixtral-8x7b-32768"
+
+
+# ---------------------------------------------------------------------------
+# VertexAIConnector — graceful degradation without project / credentials
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_vertex_connector_chat_fails_without_project(monkeypatch):
+    """VertexAIConnector should raise RuntimeError when VERTEX_PROJECT not set."""
+    from discovery.integrations.llm_connectors import VertexAIConnector
+
+    monkeypatch.delenv("VERTEX_PROJECT", raising=False)
+    monkeypatch.delenv("GOOGLE_SERVICE_ACCOUNT_JSON", raising=False)
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
+    connector = VertexAIConnector()
+    connector._project = None
+    with pytest.raises(RuntimeError, match="VERTEX_PROJECT"):
+        await connector.chat([{"role": "user", "content": "hello"}])
+
+
+@pytest.mark.asyncio
+async def test_vertex_connector_chat_fails_without_credentials(monkeypatch):
+    """VertexAIConnector should raise RuntimeError when credentials are absent."""
+    from discovery.integrations.llm_connectors import VertexAIConnector
+
+    monkeypatch.delenv("GOOGLE_SERVICE_ACCOUNT_JSON", raising=False)
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
+    connector = VertexAIConnector()
+    connector._project = "my-gcp-project"
+    connector._credentials = None
+    with pytest.raises(RuntimeError, match="credentials"):
+        await connector.chat([{"role": "user", "content": "hello"}])
+
+
+def test_vertex_connector_reads_env(monkeypatch):
+    """VertexAIConnector should honour VERTEX_PROJECT, VERTEX_LOCATION, VERTEX_MODEL."""
+    from discovery.integrations.llm_connectors import VertexAIConnector
+
+    monkeypatch.setenv("VERTEX_PROJECT", "my-project-123")
+    monkeypatch.setenv("VERTEX_LOCATION", "europe-west1")
+    monkeypatch.setenv("VERTEX_MODEL", "gemini-1.0-pro")
+    monkeypatch.delenv("GOOGLE_SERVICE_ACCOUNT_JSON", raising=False)
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
+    c = VertexAIConnector()
+    assert c._project == "my-project-123"
+    assert c._location == "europe-west1"
+    assert c._model == "gemini-1.0-pro"
+
+
+# ---------------------------------------------------------------------------
+# MultiLLMConnector — updated priority chain includes new connectors
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_multi_llm_chain_includes_ollama_groq_vertex():
+    """MultiLLMConnector default chain now includes Ollama, Groq, and Vertex AI."""
+    from discovery.integrations.llm_connectors import (
+        MultiLLMConnector, OllamaConnector, GroqConnector, VertexAIConnector,
+    )
+
+    multi = MultiLLMConnector()
+    names = [c.__class__.__name__ for c in multi._connectors]
+    assert "OllamaConnector" in names
+    assert "GroqConnector" in names
+    assert "VertexAIConnector" in names
+    # Ollama must be first (local-first priority)
+    assert names[0] == "OllamaConnector"
+    # Mock must be last (always-succeed fallback)
+    assert names[-1] == "MockLLMConnector"
+
+
+@pytest.mark.asyncio
+async def test_multi_llm_falls_back_through_new_chain():
+    """With all real connectors failing, MockLLMConnector still returns a result."""
+    from discovery.integrations.llm_connectors import MultiLLMConnector
+
+    multi = MultiLLMConnector()
+    response = await multi.chat([{"role": "user", "content": "test with new chain"}])
+    assert isinstance(response, str)
+    assert len(response) > 0

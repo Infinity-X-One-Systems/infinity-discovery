@@ -1,0 +1,184 @@
+{
+  // ---------------------------------------------------------------------------
+  // Infinity Discovery — Multi-Root VS Code Workspace
+  //
+  // Default local path  (Windows) : C:\AI\SINGULARITY_PRIME\infinity-discovery
+  // Default local path  (Linux)   : ~/AI/SINGULARITY_PRIME/infinity-discovery
+  // Open with: code infinity-discovery.code-workspace
+  //
+  // Docker mesh: ollama:11434 | api:3000 | discovery:8000 | runbook:8001
+  //              frontend:3001 | qdrant:6333 | postgres:5432 | redis:6379
+  //              prometheus:9090 | grafana:3002
+  // ---------------------------------------------------------------------------
+  "folders": [
+    {
+      "name": "📦 Root",
+      "path": "."
+    },
+    {
+      "name": "🕷️ Shadow API (Node.js :3000)",
+      "path": "discovery-system/api"
+    },
+    {
+      "name": "🐍 Discovery Pipeline (Python :8000)",
+      "path": "discovery-system/discovery"
+    },
+    {
+      "name": "📋 Runbooks (FastAPI :8001)",
+      "path": "discovery-system/discovery/runbooks"
+    },
+    {
+      "name": "🖥️ Frontend Portal (Next.js :3001)",
+      "path": "discovery-system/frontend"
+    }
+  ],
+  "settings": {
+    // Python environment — set to your local venv
+    "python.defaultInterpreterPath": "${workspaceFolder}/discovery-system/discovery/.venv/bin/python",
+    "python.analysis.extraPaths": ["${workspaceFolder}/discovery-system/discovery"],
+
+    // Docker Compose
+    "docker.composeFile": "${workspaceFolder}/discovery-system/docker-compose.yml",
+
+    // Terminal environment — matches Docker mesh service names via localhost ports
+    "terminal.integrated.env.windows": {
+      "PYTHONPATH": "${workspaceFolder:📦 Root}/discovery-system/discovery",
+      "OLLAMA_BASE_URL": "http://localhost:11434",
+      "DISCOVERY_URL": "http://localhost:8000",
+      "RUNBOOK_URL": "http://localhost:8001",
+      "INTERNAL_BASE_URL": "http://127.0.0.1:3000"
+    },
+    "terminal.integrated.env.linux": {
+      "PYTHONPATH": "${workspaceFolder:📦 Root}/discovery-system/discovery",
+      "OLLAMA_BASE_URL": "http://localhost:11434",
+      "DISCOVERY_URL": "http://localhost:8000",
+      "RUNBOOK_URL": "http://localhost:8001",
+      "INTERNAL_BASE_URL": "http://127.0.0.1:3000"
+    },
+
+    // Spell checker additions
+    "cSpell.words": [
+      "ollama", "groq", "qdrant", "llama", "gemma", "mistral", "nomic",
+      "runbook", "uvicorn", "fastapi", "pydantic", "aiohttp",
+      "playwright", "structlog", "weasyprint", "asyncpg",
+      "InfinityXOne", "infinity", "SINGULARITY", "vizual", "vertex"
+    ],
+
+    // File exclusions
+    "files.exclude": {
+      "**/__pycache__": true,
+      "**/.pytest_cache": true,
+      "**/node_modules": true,
+      "**/.next": true,
+      "**/.venv": true
+    }
+  },
+
+  // -----------------------------------------------------------------------
+  // VS Code Tasks — quick access to common Docker + dev operations
+  // -----------------------------------------------------------------------
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "🐳 Docker: Start Full Stack",
+        "type": "shell",
+        "command": "cd discovery-system && docker-compose up -d",
+        "problemMatcher": [],
+        "group": "build",
+        "presentation": { "reveal": "always", "panel": "new" }
+      },
+      {
+        "label": "🐳 Docker: Stop All",
+        "type": "shell",
+        "command": "cd discovery-system && docker-compose down",
+        "problemMatcher": [],
+        "presentation": { "reveal": "always", "panel": "shared" }
+      },
+      {
+        "label": "🦙 Ollama: Pull llama3",
+        "type": "shell",
+        "command": "docker exec discovery-ollama ollama pull llama3",
+        "problemMatcher": [],
+        "presentation": { "reveal": "always", "panel": "shared" }
+      },
+      {
+        "label": "🦙 Ollama: Pull nomic-embed-text",
+        "type": "shell",
+        "command": "docker exec discovery-ollama ollama pull nomic-embed-text",
+        "problemMatcher": [],
+        "presentation": { "reveal": "always", "panel": "shared" }
+      },
+      {
+        "label": "🦙 Ollama: Pull codellama",
+        "type": "shell",
+        "command": "docker exec discovery-ollama ollama pull codellama",
+        "problemMatcher": [],
+        "presentation": { "reveal": "always", "panel": "shared" }
+      },
+      {
+        "label": "🧪 Test: API (Jest)",
+        "type": "shell",
+        "command": "cd discovery-system/api && ADMIN_TOKEN=test-token npm test",
+        "problemMatcher": ["$jshint"],
+        "group": "test",
+        "presentation": { "reveal": "always", "panel": "shared" }
+      },
+      {
+        "label": "🧪 Test: Discovery (pytest)",
+        "type": "shell",
+        "command": "cd discovery-system/discovery && python -m pytest tests/ -v --tb=short",
+        "problemMatcher": ["$python"],
+        "group": "test",
+        "presentation": { "reveal": "always", "panel": "shared" }
+      },
+      {
+        "label": "🔍 Health: Check All Services",
+        "type": "shell",
+        "command": "curl -s http://localhost:3000/health | python -m json.tool && curl -s http://localhost:8001/health | python -m json.tool",
+        "problemMatcher": [],
+        "presentation": { "reveal": "always", "panel": "shared" }
+      },
+      {
+        "label": "🌱 Seed: Trigger Mission 1",
+        "type": "shell",
+        "command": "curl -s -X POST http://localhost:3000/api/v1/admin/runbook/trigger -H 'X-Admin-Token: ${env:ADMIN_TOKEN}' -H 'Content-Type: application/json' -d '{\"runbook\":\"mission1\"}' | python -m json.tool",
+        "problemMatcher": [],
+        "presentation": { "reveal": "always", "panel": "shared" }
+      },
+      {
+        "label": "🏭 Discovery: Trigger Mission 2",
+        "type": "shell",
+        "command": "curl -s -X POST http://localhost:3000/api/v1/admin/runbook/trigger -H 'X-Admin-Token: ${env:ADMIN_TOKEN}' -H 'Content-Type: application/json' -d '{\"runbook\":\"mission2\",\"options\":{\"top_n_industries\":30}}' | python -m json.tool",
+        "problemMatcher": [],
+        "presentation": { "reveal": "always", "panel": "shared" }
+      }
+    ]
+  },
+
+  // -----------------------------------------------------------------------
+  // Extensions
+  // -----------------------------------------------------------------------
+  "extensions": {
+    "recommendations": [
+      "ms-python.python",
+      "ms-python.black-formatter",
+      "ms-python.isort",
+      "ms-python.vscode-pylance",
+      "esbenp.prettier-vscode",
+      "dbaeumer.vscode-eslint",
+      "ms-azuretools.vscode-docker",
+      "ms-vscode-remote.remote-containers",
+      "github.copilot",
+      "github.copilot-chat",
+      "continue.continue",
+      "humao.rest-client",
+      "redhat.vscode-yaml",
+      "mikestead.dotenv",
+      "samuelcolvin.jinjahtml",
+      "eamodio.gitlens",
+      "bradlc.vscode-tailwindcss",
+      "streetsidesoftware.code-spell-checker"
+    ]
+  }
+}

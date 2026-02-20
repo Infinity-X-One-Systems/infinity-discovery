@@ -64,6 +64,39 @@ class Settings(BaseSettings):
         description="Default Anthropic model.",
     )
 
+    # Ollama (local Docker mesh)
+    ollama_base_url: str = Field(
+        default="http://ollama:11434",
+        description="Base URL for the local Ollama service in the Docker mesh.",
+    )
+    ollama_model: str = Field(
+        default="llama3",
+        description="Default Ollama model tag (e.g. llama3, mistral, gemma2).",
+    )
+    ollama_embed_model: str = Field(
+        default="nomic-embed-text",
+        description="Ollama embedding model (nomic-embed-text, mxbai-embed-large, etc.).",
+    )
+
+    # Groq (ultra-fast cloud inference)
+    groq_api_key: str | None = Field(default=None, description="Groq API key.")
+    groq_model: str = Field(
+        default="llama3-70b-8192",
+        description="Default Groq model (llama3-70b-8192, mixtral-8x7b-32768, etc.).",
+    )
+
+    # Google Vertex AI
+    vertex_project: str | None = Field(
+        default=None, description="Google Cloud project ID for Vertex AI."
+    )
+    vertex_location: str = Field(
+        default="us-central1", description="Vertex AI region."
+    )
+    vertex_model: str = Field(
+        default="gemini-1.5-pro",
+        description="Vertex AI model name.",
+    )
+
     # ------------------------------------------------------------------ #
     # Crawler settings
     # ------------------------------------------------------------------ #

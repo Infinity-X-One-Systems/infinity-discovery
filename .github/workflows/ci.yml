@@ -41,13 +41,17 @@ jobs:
             pydantic pydantic-settings structlog tenacity python-dotenv \
             jinja2 beautifulsoup4 lxml httpx \
             fastapi "uvicorn[standard]" aiosqlite \
-            google-api-python-client google-auth google-auth-httplib2
+            google-api-python-client google-auth google-auth-httplib2 \
+            groq
       - name: Run tests
         run: python -m pytest tests/ -v --tb=short
         env:
           DATABASE_URL: sqlite+aiosqlite:///test.db
           REDIS_URL: redis://localhost:6379
           ADMIN_TOKEN: ci-test-token
+          OLLAMA_BASE_URL: http://localhost:11434
+          GROQ_API_KEY: ""
+          VERTEX_PROJECT: ""
 
   lint-and-test-frontend:
     runs-on: ubuntu-latest

@@ -1,0 +1,153 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    // -----------------------------------------------------------------------
+    // Shadow Headless Browser API (Node.js + Express, port 3000)
+    // -----------------------------------------------------------------------
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "🕷️ Shadow API (Node.js)",
+      "program": "${workspaceFolder}/discovery-system/api/src/index.js",
+      "cwd": "${workspaceFolder}/discovery-system/api",
+      "envFile": "${workspaceFolder}/discovery-system/.env",
+      "env": {
+        "NODE_ENV": "development",
+        "ADMIN_TOKEN": "dev-token",
+        "OLLAMA_BASE_URL": "http://localhost:11434",
+        "RUNBOOK_URL": "http://localhost:8001",
+        "INTERNAL_BASE_URL": "http://127.0.0.1:3000"
+      },
+      "skipFiles": ["<node_internals>/**"],
+      "console": "integratedTerminal",
+      "restart": true
+    },
+
+    // -----------------------------------------------------------------------
+    // Discovery Python service (FastAPI, port 8000)
+    // -----------------------------------------------------------------------
+    {
+      "type": "debugpy",
+      "request": "launch",
+      "name": "🐍 Discovery API (FastAPI)",
+      "module": "uvicorn",
+      "args": [
+        "discovery.main:app",
+        "--host", "0.0.0.0",
+        "--port", "8000",
+        "--reload",
+        "--log-level", "debug"
+      ],
+      "cwd": "${workspaceFolder}/discovery-system/discovery",
+      "envFile": "${workspaceFolder}/discovery-system/.env",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/discovery-system/discovery",
+        "OLLAMA_BASE_URL": "http://localhost:11434",
+        "DATABASE_URL": "sqlite+aiosqlite:///./dev.db"
+      },
+      "justMyCode": false,
+      "console": "integratedTerminal"
+    },
+
+    // -----------------------------------------------------------------------
+    // Runbook FastAPI (port 8001)
+    // -----------------------------------------------------------------------
+    {
+      "type": "debugpy",
+      "request": "launch",
+      "name": "📋 Runbook API (FastAPI)",
+      "module": "uvicorn",
+      "args": [
+        "discovery.runbooks.api:app",
+        "--host", "0.0.0.0",
+        "--port", "8001",
+        "--reload",
+        "--log-level", "debug"
+      ],
+      "cwd": "${workspaceFolder}/discovery-system/discovery",
+      "envFile": "${workspaceFolder}/discovery-system/.env",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/discovery-system/discovery",
+        "OLLAMA_BASE_URL": "http://localhost:11434",
+        "DATABASE_URL": "sqlite+aiosqlite:///./dev.db"
+      },
+      "justMyCode": false,
+      "console": "integratedTerminal"
+    },
+
+    // -----------------------------------------------------------------------
+    // Python tests (pytest)
+    // -----------------------------------------------------------------------
+    {
+      "type": "debugpy",
+      "request": "launch",
+      "name": "🧪 Python Tests (pytest)",
+      "module": "pytest",
+      "args": [
+        "${workspaceFolder}/discovery-system/discovery/tests",
+        "-v", "--tb=short", "-x"
+      ],
+      "cwd": "${workspaceFolder}/discovery-system/discovery",
+      "envFile": "${workspaceFolder}/discovery-system/.env",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/discovery-system/discovery",
+        "DATABASE_URL": "sqlite+aiosqlite:///./test.db"
+      },
+      "justMyCode": false,
+      "console": "integratedTerminal"
+    },
+
+    // -----------------------------------------------------------------------
+    // API tests (Jest)
+    // -----------------------------------------------------------------------
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "🧪 API Tests (Jest)",
+      "program": "${workspaceFolder}/discovery-system/api/node_modules/.bin/jest",
+      "args": ["--runInBand", "--forceExit"],
+      "cwd": "${workspaceFolder}/discovery-system/api",
+      "env": {
+        "ADMIN_TOKEN": "test-token",
+        "NODE_ENV": "test"
+      },
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+
+    // -----------------------------------------------------------------------
+    // Frontend (Next.js, port 3001)
+    // -----------------------------------------------------------------------
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "🖥️ Frontend (Next.js)",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "cwd": "${workspaceFolder}/discovery-system/frontend",
+      "envFile": "${workspaceFolder}/discovery-system/.env",
+      "env": {
+        "PORT": "3001",
+        "NEXT_PUBLIC_API_URL": "http://localhost:3000",
+        "NEXT_PUBLIC_DISCOVERY_URL": "http://localhost:8000"
+      },
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ],
+
+  // -----------------------------------------------------------------------
+  // Compound: Start full local stack (API + Discovery + Runbook)
+  // -----------------------------------------------------------------------
+  "compounds": [
+    {
+      "name": "🚀 Full Local Stack",
+      "configurations": [
+        "🕷️ Shadow API (Node.js)",
+        "🐍 Discovery API (FastAPI)",
+        "📋 Runbook API (FastAPI)"
+      ],
+      "stopAll": true
+    }
+  ]
+}
