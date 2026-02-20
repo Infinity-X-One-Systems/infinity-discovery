@@ -43,7 +43,7 @@ router.post('/', validate(schema), async (req, res) => {
   if (options.checkRobots) {
     const allowed = await robotsChecker.isAllowed(url, { respectRobots: options.respectRobots });
     result.robotsAllowed = allowed;
-    if (!allowed) result.issues.push('robots.txt disallows this URL');
+    if (!allowed) {result.issues.push('robots.txt disallows this URL');}
   }
 
   // HTTP reachability check
@@ -66,7 +66,7 @@ router.post('/', validate(schema), async (req, res) => {
       result.accessible = false;
       result.issues.push(`Navigation error: ${err.message}`);
     } finally {
-      if (page) await browserPool.release(page);
+      if (page) {await browserPool.release(page);}
     }
   }
 

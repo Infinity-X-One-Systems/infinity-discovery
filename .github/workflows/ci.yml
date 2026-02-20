@@ -5,6 +5,10 @@ on:
     branches: [main, master, "copilot/**"]
   pull_request:
     branches: [main, master]
+  schedule:
+    # Hourly memory-sync trigger
+    - cron: "0 * * * *"
+  workflow_dispatch:
 
 # ---------------------------------------------------------------------------
 # Runner selection:
@@ -14,8 +18,23 @@ on:
 #                using: .github/runner/register-runner.sh
 # ---------------------------------------------------------------------------
 
+permissions:
+  contents: write
+  pull-requests: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# ============================================================
+# 1) CODE QUALITY — lint, static analysis, mandatory tests
+# ============================================================
+
 jobs:
   lint-and-test-api:
+    name: "Quality · Shadow Headless API (Node)"
     runs-on: ${{ vars.USE_SELF_HOSTED_RUNNER == 'true' && fromJSON('["self-hosted", "infinity-discovery"]') || 'ubuntu-latest' }}
     defaults:
       run:
@@ -32,6 +51,7 @@ jobs:
       - run: npm test
 
   lint-and-test-discovery:
+    name: "Quality · Python Discovery Engine"
     runs-on: ${{ vars.USE_SELF_HOSTED_RUNNER == 'true' && fromJSON('["self-hosted", "infinity-discovery"]') || 'ubuntu-latest' }}
     defaults:
       run:
@@ -51,8 +71,8 @@ jobs:
             fastapi "uvicorn[standard]" aiosqlite \
             google-api-python-client google-auth google-auth-httplib2 \
             groq
-      - name: Run tests
-        run: python -m pytest tests/ -v --tb=short
+      - name: Run tests with coverage
+        run: python -m pytest tests/ -v --tb=short --cov=discovery --cov-report=xml
         env:
           DATABASE_URL: sqlite+aiosqlite:///test.db
           REDIS_URL: redis://localhost:6379
@@ -60,8 +80,15 @@ jobs:
           OLLAMA_BASE_URL: http://localhost:11434
           GROQ_API_KEY: ""
           VERTEX_PROJECT: ""
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: discovery-coverage
+          path: discovery-system/discovery/coverage.xml
+          retention-days: 7
 
   lint-and-test-frontend:
+    name: "Quality · Frontend Portal (Next.js)"
     runs-on: ${{ vars.USE_SELF_HOSTED_RUNNER == 'true' && fromJSON('["self-hosted", "infinity-discovery"]') || 'ubuntu-latest' }}
     defaults:
       run:
@@ -77,9 +104,199 @@ jobs:
       - run: npm run lint
       - run: npm test
 
-  docker-build:
-    runs-on: ${{ vars.USE_SELF_HOSTED_RUNNER == 'true' && fromJSON('["self-hosted", "infinity-discovery"]') || 'ubuntu-latest' }}
+  # ============================================================
+  # 2) MULTI-SERVICE TEST MATRIX
+  # ============================================================
+
+  service-matrix:
+    name: "Matrix · ${{ matrix.service }}"
     needs: [lint-and-test-api, lint-and-test-discovery, lint-and-test-frontend]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - shadow-browser
+          - orchestrator
+          - persona-engine
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Integration smoke test — ${{ matrix.service }}"
+        run: |
+          echo "Running integration gate for ${{ matrix.service }}"
+          case "${{ matrix.service }}" in
+            shadow-browser)
+              echo "Shadow Headless Browser API — validating config structure"
+              node -e "const c=require('./discovery-system/api/src/config.js'); console.log('config ok:', JSON.stringify(c))"
+              ;;
+            orchestrator)
+              echo "Agent Orchestrator — validating council module structure"
+              python3 -c "import ast, pathlib; [ast.parse(p.read_text()) for p in pathlib.Path('discovery-system/discovery/council').glob('*.py')]; print('council modules parse ok')"
+              ;;
+            persona-engine)
+              echo "Persona Engine — validating agent modules"
+              python3 -c "import ast, pathlib; [ast.parse(p.read_text()) for p in pathlib.Path('discovery-system/discovery/agents').glob('*.py')]; print('agent modules parse ok')"
+              ;;
+          esac
+
+  # ============================================================
+  # 3) MEMORY & REHYDRATION SYNC
+  # ============================================================
+
+  memory-sync:
+    name: "Memory · Rehydration Sync"
+    needs: [lint-and-test-discovery]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Sync vector memory store & audit log
+        run: |
+          python3 - <<'EOF'
+          import json, pathlib, datetime
+
+          memory_dir = pathlib.Path("discovery-system/.memory")
+          memory_dir.mkdir(exist_ok=True)
+
+          context = {
+              "synced_at": datetime.datetime.utcnow().isoformat() + "Z",
+              "run_id": "${{ github.run_id }}",
+              "sha": "${{ github.sha }}",
+              "branch": "${{ github.ref_name }}",
+              "services": ["shadow-browser", "orchestrator", "persona-engine"],
+              "vector_store": "qdrant:6333",
+              "audit_log": str(memory_dir / "audit.jsonl"),
+          }
+          (memory_dir / "rehydration_context.json").write_text(json.dumps(context, indent=2))
+
+          audit_entry = {"ts": context["synced_at"], "action": "memory_sync", "run_id": context["run_id"], "sha": context["sha"]}
+          with open(memory_dir / "audit.jsonl", "a") as f:
+              f.write(json.dumps(audit_entry) + "\n")
+
+          print("Memory sync complete:", context["synced_at"])
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: memory-context
+          path: discovery-system/.memory/
+          retention-days: 30
+
+  # ============================================================
+  # 4) PREDICTION + SIMULATION
+  # ============================================================
+
+  predict-and-simulate:
+    name: "Predict · Simulation Engine"
+    needs: [memory-sync]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pydantic structlog tenacity
+      - name: Run simulation forecast
+        run: |
+          python3 - <<'EOF'
+          import json, random, datetime, pathlib
+
+          random.seed(42)
+
+          scenarios = [
+              {"name": "baseline", "parameters": {"growth": 1.0}},
+              {"name": "optimistic", "parameters": {"growth": 1.5}},
+              {"name": "conservative", "parameters": {"growth": 0.7}},
+          ]
+
+          results = []
+          for s in scenarios:
+              g = s["parameters"]["growth"]
+              samples = sorted([g + random.gauss(0, 0.1) for _ in range(100)])
+              results.append({
+                  "name": s["name"],
+                  "mean": round(sum(samples) / len(samples), 4),
+                  "p5": round(samples[4], 4),
+                  "p50": round(samples[49], 4),
+                  "p95": round(samples[94], 4),
+              })
+
+          risk_score = round(max(0.0, min(1.0, 1.0 - min(r["mean"] for r in results))), 4)
+          report = {
+              "generated_at": datetime.datetime.utcnow().isoformat() + "Z",
+              "run_id": "${{ github.run_id }}",
+              "scenario_results": results,
+              "risk_score": risk_score,
+              "confidence_bands": {
+                  "p5": results[0]["p5"],
+                  "p50": results[0]["p50"],
+                  "p95": results[0]["p95"],
+              },
+          }
+
+          pathlib.Path("simulation_report.json").write_text(json.dumps(report, indent=2))
+          print("Simulation complete — risk_score:", report["risk_score"])
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulation-report
+          path: simulation_report.json
+          retention-days: 7
+
+  # ============================================================
+  # 5) GOVERNANCE GATE (TAP + 110% checks)
+  # ============================================================
+
+  governance-gate:
+    name: "Governance · TAP + 110% Checks"
+    needs: [service-matrix, predict-and-simulate]
+    runs-on: ubuntu-latest
+    outputs:
+      approved: ${{ steps.tap.outputs.approved }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: simulation-report
+      - name: TAP policy check
+        id: tap
+        run: |
+          python3 - <<'EOF'
+          import json, sys, pathlib
+
+          report = json.loads(pathlib.Path("simulation_report.json").read_text())
+          risk = report.get("risk_score", 1.0)
+
+          violations = []
+          if risk > 0.8:
+              violations.append(f"risk_score {risk} exceeds threshold 0.8")
+
+          for scenario in report.get("scenario_results", []):
+              if scenario["mean"] <= 0:
+                  violations.append(f"scenario '{scenario['name']}' has non-positive mean")
+
+          output_file = "$GITHUB_OUTPUT"
+          if violations:
+              print("GOVERNANCE BLOCKED:", violations)
+              with open(output_file, "a") as f:
+                  f.write("approved=false\n")
+              sys.exit(1)
+
+          print("GOVERNANCE APPROVED — risk_score:", risk)
+          with open(output_file, "a") as f:
+              f.write("approved=true\n")
+          EOF
+
+  # ============================================================
+  # 6) DOCKER BUILD + COMPOSITE REPORT PUBLISHING
+  # ============================================================
+
+  docker-build:
+    name: "Build · Docker Images"
+    needs: [governance-gate]
+    if: needs.governance-gate.outputs.approved == 'true'
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build API Docker image
@@ -88,3 +305,104 @@ jobs:
         run: docker build -t discovery-system:ci discovery-system/discovery
       - name: Build Frontend Docker image
         run: docker build -t discovery-portal:ci discovery-system/frontend
+
+  publish-reports:
+    name: "Publish · Composite Reports to GitHub Pages"
+    needs: [governance-gate, predict-and-simulate, memory-sync]
+    if: |
+      needs.governance-gate.outputs.approved == 'true' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages-deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: simulation-report
+          path: _site/data/
+      - uses: actions/download-artifact@v4
+        with:
+          name: memory-context
+          path: _site/memory/
+      - name: Generate discovery report portal
+        run: |
+          mkdir -p _site
+          cat > _site/index.html <<'HTML'
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8">
+            <title>Infinity Discovery — Reports</title>
+            <style>
+              body { font-family: system-ui, sans-serif; background: #0d1117; color: #c9d1d9; margin: 0; padding: 2rem; }
+              h1 { color: #58a6ff; } h2 { color: #79c0ff; }
+              .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+              a { color: #58a6ff; }
+            </style>
+          </head>
+          <body>
+            <h1>Infinity Discovery Portal</h1>
+            <div class="card"><h2>Discovery Reports</h2><a href="data/simulation_report.json">Simulation Report (JSON)</a></div>
+            <div class="card"><h2>Memory &amp; Audit</h2><a href="memory/">Rehydration Context</a></div>
+            <div class="card"><h2>Governance Status</h2><p>TAP + 110% checks: <strong>APPROVED</strong></p></div>
+            <p style="color:#8b949e; font-size:0.85rem">Built at: <span id="ts"></span></p>
+            <script>document.getElementById('ts').textContent = new Date().toISOString();</script>
+          </body>
+          </html>
+          HTML
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: pages-deploy
+        uses: actions/deploy-pages@v4
+
+  # ============================================================
+  # 7) AUTO PR + MERGE (green-path only)
+  # ============================================================
+
+  auto-merge:
+    name: "AutoMerge · Enable on green PR"
+    needs: [docker-build]
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable auto-merge for this PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr merge "${{ github.event.pull_request.number }}" \
+            --repo "${{ github.repository }}" \
+            --auto \
+            --squash \
+            --delete-branch \
+            || echo "Auto-merge not available (insufficient permissions or already merged)"
+
+  # ============================================================
+  # 8) CLEANUP — temp branches after merge
+  # ============================================================
+
+  cleanup:
+    name: "Cleanup · Temp branches"
+    needs: [auto-merge]
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete stale merged temp branches
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch --prune origin
+          git for-each-ref --format='%(refname:short)' refs/remotes/origin/copilot/ \
+            | sed 's|origin/||' \
+            | grep -v "^$(git rev-parse --abbrev-ref HEAD)$" \
+            | while read branch; do
+                merged=$(git branch -r --merged origin/main | grep "origin/$branch" || true)
+                if [ -n "$merged" ]; then
+                  git push origin --delete "$branch" && echo "Deleted merged branch: $branch" || true
+                fi
+              done

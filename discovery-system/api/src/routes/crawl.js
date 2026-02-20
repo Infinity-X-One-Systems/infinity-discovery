@@ -41,7 +41,7 @@ async function crawl(startUrl, maxDepth, options) {
    * @param {number} currentDepth
    */
   async function crawlPage(url, currentDepth) {
-    if (visited.has(url) || results.length >= options.maxLinks) return;
+    if (visited.has(url) || results.length >= options.maxLinks) {return;}
     visited.add(url);
 
     const allowed = await robotsChecker.isAllowed(url, { respectRobots: options.respectRobots });
@@ -75,7 +75,7 @@ async function crawl(startUrl, maxDepth, options) {
     } catch (err) {
       results.push({ url, depth: currentDepth, error: err.message });
     } finally {
-      if (page) await browserPool.release(page);
+      if (page) {await browserPool.release(page);}
     }
   }
 

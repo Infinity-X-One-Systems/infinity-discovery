@@ -23,7 +23,6 @@ const { v4: uuidv4 } = require('uuid');
 
 const { validate } = require('../middleware/validate');
 const browserPool = require('../services/browserPool');
-const robotsChecker = require('../services/robotsChecker');
 const seedStore = require('../services/seedStore');
 const schedulerService = require('../services/schedulerService');
 const config = require('../config');

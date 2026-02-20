@@ -46,7 +46,7 @@ router.post('/', validate(schema), async (req, res) => {
       fullPage: options.fullPage,
       type: options.type,
     };
-    if (options.type === 'jpeg') screenshotOpts.quality = options.quality;
+    if (options.type === 'jpeg') {screenshotOpts.quality = options.quality;}
 
     const buffer = await page.screenshot(screenshotOpts);
     const base64 = buffer.toString('base64');
@@ -60,7 +60,7 @@ router.post('/', validate(schema), async (req, res) => {
       data: base64,
     });
   } finally {
-    if (page) await browserPool.release(page);
+    if (page) {await browserPool.release(page);}
   }
 });
 

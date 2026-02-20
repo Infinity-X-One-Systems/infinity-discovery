@@ -57,7 +57,7 @@ class SeedStore {
       type: entry.type,
       value: entry.value,
       tags: Array.isArray(entry.tags) ? entry.tags : [],
-      priority: entry.priority != null ? entry.priority : 5,
+      priority: entry.priority !== null && entry.priority !== undefined ? entry.priority : 5,
       addedAt: now,
       updatedAt: now,
       enabled: entry.enabled !== false,
@@ -124,7 +124,7 @@ class SeedStore {
    */
   async update(id, patch) {
     const existing = await this.get(id);
-    if (!existing) return null;
+    if (!existing) {return null;}
 
     const updated = {
       ...existing,

@@ -17,7 +17,7 @@ let queue;
 const STUB_MAX_SIZE = 10_000;
 
 function getQueue() {
-  if (queue) return queue;
+  if (queue) {return queue;}
   try {
     const Bull = require('bull');
     queue = new Bull(config.indexQueue.name, config.redis.url, {
@@ -30,7 +30,7 @@ function getQueue() {
     const submitted = [];
     queue = {
       add: async (data) => {
-        if (submitted.length >= STUB_MAX_SIZE) submitted.shift();
+        if (submitted.length >= STUB_MAX_SIZE) {submitted.shift();}
         submitted.push(data);
         return { id: uuidv4() };
       },
