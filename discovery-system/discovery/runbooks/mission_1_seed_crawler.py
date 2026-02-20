@@ -189,10 +189,10 @@ class Mission1SeedCrawler:
                     failures.append({"url": search_url, "error": str(exc)})
                     if self._failure_tracker:
                         try:
-                            self._failure_tracker.record(
+                            self._failure_tracker.record_failure(
                                 failure_type="search_failure",
                                 query=kw,
-                                details={"error": str(exc)},
+                                context={"error": str(exc)},
                             )
                         except Exception:
                             pass

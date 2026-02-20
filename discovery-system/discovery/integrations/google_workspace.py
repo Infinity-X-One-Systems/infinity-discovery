@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -206,8 +207,6 @@ class GoogleWorkspaceConnector:
             log.warning("google_workspace.calendar_skipped", reason="no credentials")
             return []
         try:
-            from datetime import datetime, timezone
-
             from googleapiclient.discovery import build  # type: ignore[import]
 
             service = build("calendar", "v3", credentials=self._creds)

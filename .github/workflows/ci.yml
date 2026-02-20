@@ -36,12 +36,18 @@ jobs:
           cache: "pip"
           cache-dependency-path: discovery-system/discovery/requirements.txt
       - run: pip install pytest pytest-asyncio pytest-cov
-      - run: pip install pydantic pydantic-settings structlog tenacity python-dotenv jinja2 beautifulsoup4 lxml
+      - run: |
+          pip install \
+            pydantic pydantic-settings structlog tenacity python-dotenv \
+            jinja2 beautifulsoup4 lxml httpx \
+            fastapi "uvicorn[standard]" aiosqlite \
+            google-api-python-client google-auth google-auth-httplib2
       - name: Run tests
         run: python -m pytest tests/ -v --tb=short
         env:
           DATABASE_URL: sqlite+aiosqlite:///test.db
           REDIS_URL: redis://localhost:6379
+          ADMIN_TOKEN: ci-test-token
 
   lint-and-test-frontend:
     runs-on: ubuntu-latest

@@ -43,7 +43,7 @@ const router = Router();
  * Require a valid X-Admin-Token header. Must be registered before any routes.
  */
 router.use((req, res, next) => {
-  const adminToken = process.env.ADMIN_TOKEN || config.adminToken || '';
+  const adminToken = process.env.ADMIN_TOKEN || '';
 
   if (!adminToken) {
     return res.status(503).json({ error: 'Admin not configured' });
