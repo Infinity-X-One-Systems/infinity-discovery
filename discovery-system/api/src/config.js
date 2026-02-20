@@ -82,6 +82,14 @@ const config = {
   cors: {
     origin: process.env.CORS_ORIGIN || '*',
   },
+
+  adminToken: process.env.ADMIN_TOKEN || '',
+
+  discoveryUrl: process.env.DISCOVERY_URL || 'http://discovery:8000',
+
+  scheduler: {
+    defaultIntervalMinutes: 60,
+  },
 };
 
 module.exports = config;

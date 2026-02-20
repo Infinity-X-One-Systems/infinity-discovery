@@ -12,6 +12,9 @@ const retrieveRouter = require('./retrieve');
 const validateRouter = require('./validate');
 const metadataRouter = require('./metadata');
 const indexRouter = require('./index_route');
+const seedRouter = require('./seed');
+const adminRouter = require('./admin');
+const schedulerRouter = require('./scheduler');
 
 const router = Router();
 
@@ -26,5 +29,8 @@ router.use('/retrieve', retrieveRouter);
 router.use('/validate', validateRouter);
 router.use('/metadata', metadataRouter);
 router.use('/index', indexRouter);
+router.use('/seeds', seedRouter);
+router.use('/admin', adminRouter);
+router.use('/scheduler', schedulerRouter);
 
 module.exports = router;

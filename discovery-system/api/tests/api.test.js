@@ -10,6 +10,110 @@
 const request = require('supertest');
 
 // ---------------------------------------------------------------------------
+// Mock seedStore BEFORE requiring the app
+// ---------------------------------------------------------------------------
+jest.mock('../src/services/seedStore', () => {
+  const store = new Map();
+  let idCounter = 0;
+  const makeEntry = (data) => ({
+    id: `seed-${++idCounter}`,
+    type: data.type || 'url',
+    value: data.value || 'https://example.com',
+    tags: data.tags || [],
+    priority: data.priority != null ? data.priority : 5,
+    addedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    enabled: data.enabled !== false,
+    meta: data.meta || {},
+  });
+
+  return {
+    init: jest.fn().mockResolvedValue(null),
+    close: jest.fn().mockResolvedValue(null),
+    add: jest.fn().mockImplementation((entry) => {
+      const record = makeEntry(entry);
+      store.set(record.id, record);
+      return Promise.resolve(record);
+    }),
+    get: jest.fn().mockImplementation((id) => Promise.resolve(store.get(id) || null)),
+    list: jest.fn().mockImplementation(() => Promise.resolve(Array.from(store.values()))),
+    update: jest.fn().mockImplementation((id, patch) => {
+      const existing = store.get(id);
+      if (!existing) return Promise.resolve(null);
+      const updated = { ...existing, ...patch, id, updatedAt: new Date().toISOString() };
+      store.set(id, updated);
+      return Promise.resolve(updated);
+    }),
+    remove: jest.fn().mockImplementation((id) => {
+      const existed = store.has(id);
+      store.delete(id);
+      return Promise.resolve(existed);
+    }),
+    stats: jest.fn().mockResolvedValue({ total: 0, urls: 0, keywords: 0, enabled: 0, disabled: 0 }),
+    _store: store,
+  };
+});
+
+// ---------------------------------------------------------------------------
+// Mock schedulerService BEFORE requiring the app
+// ---------------------------------------------------------------------------
+jest.mock('../src/services/schedulerService', () => {
+  const jobs = new Map();
+  let jCounter = 0;
+  const makeJob = (name, type, cfg) => ({
+    id: `job-${++jCounter}`,
+    name,
+    type,
+    config: cfg,
+    status: 'active',
+    lastRun: null,
+    nextRun: new Date(Date.now() + 60000).toISOString(),
+    runCount: 0,
+    createdAt: new Date().toISOString(),
+    toJSON() { return { ...this, toJSON: undefined }; },
+  });
+
+  return {
+    init: jest.fn(),
+    close: jest.fn(),
+    createIntervalJob: jest.fn().mockImplementation((name, mins) => {
+      const job = makeJob(name, 'interval', { intervalMinutes: mins });
+      jobs.set(job.id, job);
+      return job;
+    }),
+    createCronJob: jest.fn().mockImplementation((name, expr) => {
+      const job = makeJob(name, 'cron', { cronExpression: expr });
+      jobs.set(job.id, job);
+      return job;
+    }),
+    pauseJob: jest.fn().mockImplementation((id) => {
+      const job = jobs.get(id);
+      if (!job) return null;
+      job.status = 'paused';
+      return job;
+    }),
+    resumeJob: jest.fn().mockImplementation((id) => {
+      const job = jobs.get(id);
+      if (!job) return null;
+      job.status = 'active';
+      return job;
+    }),
+    removeJob: jest.fn().mockImplementation((id) => {
+      const existed = jobs.has(id);
+      jobs.delete(id);
+      return existed;
+    }),
+    listJobs: jest.fn().mockImplementation(() => Array.from(jobs.values()).map((j) => j.toJSON())),
+    getJob: jest.fn().mockImplementation((id) => {
+      const j = jobs.get(id);
+      return j ? j.toJSON() : null;
+    }),
+    googleCalendarSync: jest.fn().mockResolvedValue([]),
+    _jobs: jobs,
+  };
+});
+
+// ---------------------------------------------------------------------------
 // Mock browserPool BEFORE requiring the app so the module cache is populated
 // ---------------------------------------------------------------------------
 jest.mock('../src/services/browserPool', () => {
@@ -359,5 +463,208 @@ describe('POST /api/v1/index', () => {
   it('returns 400 for invalid url', async () => {
     const res = await post('/api/v1/index', { url: 'not-a-url' });
     expect(res.status).toBe(400);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// GET /api/v1/seeds
+// ---------------------------------------------------------------------------
+describe('GET /api/v1/seeds', () => {
+  it('returns empty seed list initially', async () => {
+    const seedStore = require('../src/services/seedStore');
+    seedStore.list.mockResolvedValueOnce([]);
+
+    const res = await request(app).get('/api/v1/seeds');
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty('entries');
+    expect(Array.isArray(res.body.entries)).toBe(true);
+    expect(res.body).toHaveProperty('total');
+  });
+
+  it('returns seeds when present', async () => {
+    const seedStore = require('../src/services/seedStore');
+    seedStore.list.mockResolvedValueOnce([
+      { id: 'seed-1', type: 'url', value: 'https://example.com', tags: [], priority: 5,
+        addedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), enabled: true, meta: {} },
+    ]);
+
+    const res = await request(app).get('/api/v1/seeds');
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(1);
+    expect(res.body.entries[0].value).toBe('https://example.com');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /api/v1/seeds
+// ---------------------------------------------------------------------------
+describe('POST /api/v1/seeds', () => {
+  it('creates a seed entry', async () => {
+    const res = await post('/api/v1/seeds', { type: 'url', value: 'https://example.com' });
+    expect(res.status).toBe(201);
+    expect(res.body).toHaveProperty('id');
+    expect(res.body.type).toBe('url');
+    expect(res.body.value).toBe('https://example.com');
+  });
+
+  it('creates a keyword seed', async () => {
+    const res = await post('/api/v1/seeds', { type: 'keyword', value: 'machine learning' });
+    expect(res.status).toBe(201);
+    expect(res.body.type).toBe('keyword');
+  });
+
+  it('returns 400 when type is missing', async () => {
+    const res = await post('/api/v1/seeds', { value: 'https://example.com' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Validation error');
+  });
+
+  it('returns 400 when value is missing', async () => {
+    const res = await post('/api/v1/seeds', { type: 'url' });
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 400 for invalid type', async () => {
+    const res = await post('/api/v1/seeds', { type: 'rss', value: 'https://example.com' });
+    expect(res.status).toBe(400);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// PUT /api/v1/seeds/:id
+// ---------------------------------------------------------------------------
+describe('PUT /api/v1/seeds/:id', () => {
+  it('updates an existing seed', async () => {
+    const seedStore = require('../src/services/seedStore');
+    const existing = { id: 'seed-42', type: 'url', value: 'https://example.com', tags: [],
+      priority: 5, addedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), enabled: true, meta: {} };
+    seedStore.update.mockResolvedValueOnce({ ...existing, value: 'https://updated.com', updatedAt: new Date().toISOString() });
+
+    const res = await request(app).put('/api/v1/seeds/seed-42').send({ value: 'https://updated.com' }).set('Content-Type', 'application/json');
+    expect(res.status).toBe(200);
+    expect(res.body.value).toBe('https://updated.com');
+  });
+
+  it('returns 404 for unknown seed', async () => {
+    const seedStore = require('../src/services/seedStore');
+    seedStore.update.mockResolvedValueOnce(null);
+
+    const res = await request(app).put('/api/v1/seeds/nonexistent').send({ enabled: false }).set('Content-Type', 'application/json');
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('Seed not found');
+  });
+
+  it('returns 400 when body is empty', async () => {
+    const res = await request(app).put('/api/v1/seeds/seed-42').send({}).set('Content-Type', 'application/json');
+    expect(res.status).toBe(400);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// DELETE /api/v1/seeds/:id
+// ---------------------------------------------------------------------------
+describe('DELETE /api/v1/seeds/:id', () => {
+  it('deletes an existing seed', async () => {
+    const seedStore = require('../src/services/seedStore');
+    seedStore.remove.mockResolvedValueOnce(true);
+
+    const res = await request(app).delete('/api/v1/seeds/seed-1');
+    expect(res.status).toBe(200);
+    expect(res.body.deleted).toBe(true);
+  });
+
+  it('returns 404 for unknown seed', async () => {
+    const seedStore = require('../src/services/seedStore');
+    seedStore.remove.mockResolvedValueOnce(false);
+
+    const res = await request(app).delete('/api/v1/seeds/nonexistent');
+    expect(res.status).toBe(404);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// GET /api/v1/admin/status
+// ---------------------------------------------------------------------------
+describe('GET /api/v1/admin/status', () => {
+  const ORIGINAL_ADMIN_TOKEN = process.env.ADMIN_TOKEN;
+
+  afterEach(() => {
+    if (ORIGINAL_ADMIN_TOKEN === undefined) {
+      delete process.env.ADMIN_TOKEN;
+    } else {
+      process.env.ADMIN_TOKEN = ORIGINAL_ADMIN_TOKEN;
+    }
+  });
+
+  it('returns 503 when ADMIN_TOKEN is not configured', async () => {
+    delete process.env.ADMIN_TOKEN;
+    const res = await request(app).get('/api/v1/admin/status');
+    expect(res.status).toBe(503);
+    expect(res.body.error).toBe('Admin not configured');
+  });
+
+  it('returns 401 when X-Admin-Token header is missing', async () => {
+    process.env.ADMIN_TOKEN = 'secret-token';
+    const res = await request(app).get('/api/v1/admin/status');
+    expect(res.status).toBe(401);
+    expect(res.body.error).toBe('Missing X-Admin-Token header');
+  });
+
+  it('returns 403 when X-Admin-Token is wrong', async () => {
+    process.env.ADMIN_TOKEN = 'secret-token';
+    const res = await request(app).get('/api/v1/admin/status').set('X-Admin-Token', 'wrong');
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('Invalid admin token');
+  });
+
+  it('returns 200 with correct token', async () => {
+    process.env.ADMIN_TOKEN = 'secret-token';
+    const seedStore = require('../src/services/seedStore');
+    seedStore.stats.mockResolvedValueOnce({ total: 0, urls: 0, keywords: 0, enabled: 0, disabled: 0 });
+
+    const res = await request(app).get('/api/v1/admin/status').set('X-Admin-Token', 'secret-token');
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty('uptime');
+    expect(res.body).toHaveProperty('memory');
+    expect(res.body).toHaveProperty('browserPool');
+    expect(res.body).toHaveProperty('seeds');
+    expect(res.body).toHaveProperty('scheduler');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /api/v1/admin/runbook/trigger
+// ---------------------------------------------------------------------------
+describe('POST /api/v1/admin/runbook/trigger', () => {
+  const ORIGINAL_ADMIN_TOKEN = process.env.ADMIN_TOKEN;
+
+  afterEach(() => {
+    if (ORIGINAL_ADMIN_TOKEN === undefined) {
+      delete process.env.ADMIN_TOKEN;
+    } else {
+      process.env.ADMIN_TOKEN = ORIGINAL_ADMIN_TOKEN;
+    }
+  });
+
+  it('returns 401 without token', async () => {
+    process.env.ADMIN_TOKEN = 'secret-token';
+    const res = await post('/api/v1/admin/runbook/trigger', { runbook: 'mission1', query: 'test' });
+    expect(res.status).toBe(401);
+  });
+
+  it('returns 403 with wrong token', async () => {
+    process.env.ADMIN_TOKEN = 'secret-token';
+    const res = await request(app)
+      .post('/api/v1/admin/runbook/trigger')
+      .send({ runbook: 'mission1', query: 'test' })
+      .set('Content-Type', 'application/json')
+      .set('X-Admin-Token', 'wrong');
+    expect(res.status).toBe(403);
+  });
+
+  it('returns 503 when ADMIN_TOKEN not configured', async () => {
+    delete process.env.ADMIN_TOKEN;
+    const res = await post('/api/v1/admin/runbook/trigger', { runbook: 'mission1', query: 'test' });
+    expect(res.status).toBe(503);
   });
 });
