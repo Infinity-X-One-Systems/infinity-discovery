@@ -137,7 +137,7 @@ class TestGuardrailSystem:
         sources = ["ftp://files.example.com", "https://public.com"]
         filtered = self.guardrails.enforce_public_data_only(sources)
         assert "ftp://files.example.com" not in filtered
-        assert "https://public.com" in filtered
+        assert filtered == ["https://public.com"]
 
     def test_require_dual_approval_not_required_by_default(self) -> None:
         # Default settings have dual_approval_required=False.
