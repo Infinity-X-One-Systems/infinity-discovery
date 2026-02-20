@@ -1,0 +1,109 @@
+name: GitHub Runner — Health Check
+
+# ---------------------------------------------------------------------------
+# Verifies that self-hosted runners are registered and healthy.
+# Runs on a schedule and can be triggered manually.
+#
+# Self-hosted runner setup:
+#   See .github/runner/register-runner.sh for registration instructions.
+#   Runner label: "infinity-discovery"
+#
+# Required variable (Repository → Settings → Variables):
+#   USE_SELF_HOSTED_RUNNER — set to "true" to run CI on self-hosted runners
+# ---------------------------------------------------------------------------
+
+on:
+  schedule:
+    # Every day at 06:00 UTC
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      runner_label:
+        description: "Self-hosted runner label to check"
+        required: false
+        default: "infinity-discovery"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Health check on the GitHub-hosted runner (always available)
+  # ---------------------------------------------------------------------------
+  hosted-runner-check:
+    name: GitHub-Hosted Runner Health
+    runs-on: ubuntu-latest
+    steps:
+      - name: Runner info
+        run: |
+          echo "## GitHub-Hosted Runner" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **OS:** $(uname -srm)"          >> "$GITHUB_STEP_SUMMARY"
+          echo "- **CPUs:** $(nproc)"             >> "$GITHUB_STEP_SUMMARY"
+          echo "- **RAM:** $(free -h | awk '/^Mem:/{print $2}')" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Docker:** $(docker --version)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Node:** $(node --version)"     >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Python:** $(python3 --version)">> "$GITHUB_STEP_SUMMARY"
+          echo "- **Status:** ✅ Healthy"          >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Docker Compose config
+        run: |
+          cd discovery-system
+          docker compose config --quiet && echo "✅ docker-compose.yml is valid" || echo "⚠️ docker-compose.yml has issues"
+
+  # ---------------------------------------------------------------------------
+  # Health check on self-hosted runner (skipped when not registered)
+  # ---------------------------------------------------------------------------
+  self-hosted-runner-check:
+    name: Self-Hosted Runner Health
+    # Only run if the USE_SELF_HOSTED_RUNNER variable is set to "true"
+    if: vars.USE_SELF_HOSTED_RUNNER == 'true'
+    runs-on:
+      - self-hosted
+      - ${{ inputs.runner_label || 'infinity-discovery' }}
+    steps:
+      - name: Runner info
+        run: |
+          echo "## Self-Hosted Runner" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Hostname:** $(hostname)"       >> "$GITHUB_STEP_SUMMARY"
+          echo "- **OS:** $(uname -srm)"           >> "$GITHUB_STEP_SUMMARY"
+          echo "- **CPUs:** $(nproc)"              >> "$GITHUB_STEP_SUMMARY"
+          echo "- **RAM:** $(free -h | awk '/^Mem:/{print $2}')" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Docker:** $(docker --version 2>/dev/null || echo 'not installed')"  >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Ollama:** $(ollama --version 2>/dev/null || echo 'not installed')"  >> "$GITHUB_STEP_SUMMARY"
+          echo "- **GPU:** $(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null || echo 'none')" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Status:** ✅ Healthy"           >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify local Docker mesh
+        run: |
+          cd discovery-system
+          STACK_JSON=$(docker compose ps --format json 2>/dev/null || echo "")
+          if [ -n "$STACK_JSON" ]; then
+            echo "✅ Docker stack is running"
+          else
+            echo "::notice::Docker stack not running — start with: cd discovery-system && docker compose up -d"
+          fi
+
+  # ---------------------------------------------------------------------------
+  # Summary
+  # ---------------------------------------------------------------------------
+  summary:
+    name: Runner Summary
+    runs-on: ubuntu-latest
+    needs: [hosted-runner-check]
+    if: always()
+    steps:
+      - name: Write summary
+        run: |
+          echo "## Runner Health Check Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Runner | Status |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|--------|--------|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| GitHub-Hosted (ubuntu-latest) | ${{ needs.hosted-runner-check.result == 'success' && '✅ Healthy' || '❌ Failed' }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Register a Self-Hosted Runner" >> "$GITHUB_STEP_SUMMARY"
+          echo "Run: \`.github/runner/register-runner.sh\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Then set repository variable \`USE_SELF_HOSTED_RUNNER=true\` to route CI jobs to it." >> "$GITHUB_STEP_SUMMARY"

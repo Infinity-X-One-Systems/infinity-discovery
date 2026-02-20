@@ -205,3 +205,25 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+# Node
+discovery-system/api/node_modules/
+discovery-system/frontend/node_modules/
+discovery-system/frontend/.next/
+discovery-system/api/dist/
+
+# Python
+discovery-system/discovery/__pycache__/
+discovery-system/discovery/.pytest_cache/
+discovery-system/discovery/*.egg-info/
+
+# Environment
+discovery-system/.env
+
+# Discovery outputs
+discovery/
+
+# Docker
+*.tar
+
+# Coverage
+coverage/

@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, "copilot/**"]
+  pull_request:
+    branches: [main, master]
+
+# ---------------------------------------------------------------------------
+# Runner selection:
+#   Default: GitHub-hosted ubuntu-latest
+#   Self-hosted: set repository variable USE_SELF_HOSTED_RUNNER=true
+#                and register a runner with label "infinity-discovery"
+#                using: .github/runner/register-runner.sh
+# ---------------------------------------------------------------------------
+
+jobs:
+  lint-and-test-api:
+    runs-on: ${{ vars.USE_SELF_HOSTED_RUNNER == 'true' && fromJSON('["self-hosted", "infinity-discovery"]') || 'ubuntu-latest' }}
+    defaults:
+      run:
+        working-directory: discovery-system/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: discovery-system/api/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+  lint-and-test-discovery:
+    runs-on: ${{ vars.USE_SELF_HOSTED_RUNNER == 'true' && fromJSON('["self-hosted", "infinity-discovery"]') || 'ubuntu-latest' }}
+    defaults:
+      run:
+        working-directory: discovery-system/discovery
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: discovery-system/discovery/requirements.txt
+      - run: pip install pytest pytest-asyncio pytest-cov
+      - run: |
+          pip install \
+            pydantic pydantic-settings structlog tenacity python-dotenv \
+            jinja2 beautifulsoup4 lxml httpx \
+            fastapi "uvicorn[standard]" aiosqlite \
+            google-api-python-client google-auth google-auth-httplib2 \
+            groq
+      - name: Run tests
+        run: python -m pytest tests/ -v --tb=short
+        env:
+          DATABASE_URL: sqlite+aiosqlite:///test.db
+          REDIS_URL: redis://localhost:6379
+          ADMIN_TOKEN: ci-test-token
+          OLLAMA_BASE_URL: http://localhost:11434
+          GROQ_API_KEY: ""
+          VERTEX_PROJECT: ""
+
+  lint-and-test-frontend:
+    runs-on: ${{ vars.USE_SELF_HOSTED_RUNNER == 'true' && fromJSON('["self-hosted", "infinity-discovery"]') || 'ubuntu-latest' }}
+    defaults:
+      run:
+        working-directory: discovery-system/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: discovery-system/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+  docker-build:
+    runs-on: ${{ vars.USE_SELF_HOSTED_RUNNER == 'true' && fromJSON('["self-hosted", "infinity-discovery"]') || 'ubuntu-latest' }}
+    needs: [lint-and-test-api, lint-and-test-discovery, lint-and-test-frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API Docker image
+        run: docker build -t shadow-headless-api:ci discovery-system/api
+      - name: Build Discovery Docker image
+        run: docker build -t discovery-system:ci discovery-system/discovery
+      - name: Build Frontend Docker image
+        run: docker build -t discovery-portal:ci discovery-system/frontend

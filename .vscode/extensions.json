@@ -1,0 +1,54 @@
+{
+  "recommendations": [
+    // Python
+    "ms-python.python",
+    "ms-python.black-formatter",
+    "ms-python.isort",
+    "ms-python.flake8",
+    "ms-python.vscode-pylance",
+
+    // JavaScript / TypeScript / Node
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint",
+    "christian-kohler.npm-intellisense",
+
+    // Docker & DevContainers
+    "ms-azuretools.vscode-docker",
+    "ms-vscode-remote.remote-containers",
+
+    // GitHub Copilot
+    "github.copilot",
+    "github.copilot-chat",
+
+    // Ollama / Continue.dev (local LLM in VS Code)
+    "continue.continue",
+
+    // REST API testing
+    "humao.rest-client",
+    "rangav.vscode-thunder-client",
+
+    // YAML / TOML / dotenv
+    "redhat.vscode-yaml",
+    "tamasfe.even-better-toml",
+    "mikestead.dotenv",
+
+    // Jinja / HTML templates
+    "samuelcolvin.jinjahtml",
+
+    // Git tools
+    "eamodio.gitlens",
+    "mhutchie.git-graph",
+
+    // Formatting & spelling
+    "streetsidesoftware.code-spell-checker",
+
+    // Next.js / React
+    "dsznajder.es7-react-js-snippets",
+    "bradlc.vscode-tailwindcss",
+
+    // Markdown
+    "yzhang.markdown-all-in-one",
+    "bierner.markdown-mermaid"
+  ],
+  "unwantedRecommendations": []
+}

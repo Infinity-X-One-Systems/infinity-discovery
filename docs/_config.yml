@@ -1,0 +1,19 @@
+# Jekyll configuration for GitHub Pages fallback
+# When deployed via "Deploy from a branch" instead of GitHub Actions,
+# Jekyll will serve the docs/ folder as-is (passthrough mode).
+# The main pages.yml workflow (GitHub Actions) is the preferred method.
+
+title: Infinity Discovery
+description: Universal AI-powered intelligence and discovery platform
+url: "https://infinity-x-one-systems.github.io"
+baseurl: "/infinity-discovery"
+
+# Passthrough — serve our pre-built HTML as-is, no Jekyll transforms
+include:
+  - "*.html"
+  - "assets"
+  - "runbook"
+  - "setup"
+
+# Do not process these files with Liquid
+plugins: []

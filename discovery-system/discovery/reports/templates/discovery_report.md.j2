@@ -1,0 +1,289 @@
+# Discovery Report: {{ query }}
+
+**Date:** {{ report_date }}
+**Generated:** {{ generated_at }}
+**Governance Status:** {{ validation_result.get('status', 'unknown') | upper }}
+**Risk Score:** {{ simulation_result.get('risk_score', 0.5) | round2 }}
+
+---
+
+> **Legal Disclaimer**: This report is generated automatically by the
+> Universal Discovery System for informational purposes only. All data is
+> sourced exclusively from publicly available information. Nothing in this
+> report constitutes legal, financial, or professional advice.
+
+---
+
+## 1. Executive Summary
+
+**Query:** {{ query }}
+
+{% if analysis_result.get('summary') %}
+{{ analysis_result['summary'] }}
+{% else %}
+This discovery report covers insights gathered for the query **"{{ query }}"**
+across {{ crawl_result.get('crawled', []) | length }} crawled sources,
+{{ ingest_result.get('entity_count', 0) }} entities extracted, and
+{{ trend_result.get('trends', []) | length }} trend signals detected.
+{% endif %}
+
+**Key findings:**
+
+- **Entities identified:** {{ ingest_result.get('entity_count', 0) }}
+- **Topics detected:** {{ analysis_result.get('topics', []) | length }}
+- **Trend signals:** {{ trend_result.get('signals', []) | length }}
+- **Validation status:** {{ validation_result.get('status', 'unknown') }}
+
+---
+
+## 2. Entity Profile
+
+{% set entities = analysis_result.get('entities', []) %}
+{% if entities %}
+| Entity | Type | Confidence |
+|--------|------|-----------|
+{% for ent in entities[:20] %}
+| {{ ent.get('text', '') }} | {{ ent.get('taxonomy', ent.get('label', '')) }} | {{ ent.get('confidence', 0) | round2 }} |
+{% endfor %}
+{% if entities | length > 20 %}
+*... and {{ entities | length - 20 }} more entities.*
+{% endif %}
+{% else %}
+*No entities extracted.*
+{% endif %}
+
+---
+
+## 3. Timeline & Trend Graph
+
+{% set trends = trend_result.get('trends', []) %}
+{% if trends %}
+
+```mermaid
+graph LR
+{% for trend in trends[:8] %}
+  {{ trend.get('label', 'unknown') | replace(' ', '_') }}[{{ trend.get('label', '') }}] --> |{{ trend.get('direction', '') }}| TREND_{{ loop.index }}
+{% endfor %}
+```
+
+| Label | Direction | Velocity | Data Points |
+|-------|-----------|----------|-------------|
+{% for trend in trends %}
+| {{ trend.get('label', '') }} | {{ trend.get('direction', '') }} | {{ trend.get('velocity', 0) | round2 }} | {{ trend.get('data_points', 0) }} |
+{% endfor %}
+
+{% set breakouts = trend_result.get('breakouts', []) %}
+{% if breakouts %}
+### Breakout Events
+
+| Timestamp | Value | Z-Score | Direction |
+|-----------|-------|---------|-----------|
+{% for b in breakouts[:10] %}
+| {{ b.get('ts', '') }} | {{ b.get('value', 0) | round2 }} | {{ b.get('z_score', 0) | round2 }} | {{ b.get('direction', '') }} |
+{% endfor %}
+{% endif %}
+{% else %}
+*No trend data available.*
+{% endif %}
+
+---
+
+## 4. Risk Analysis
+
+**Overall Risk Score:** {{ simulation_result.get('risk_score', 0.5) | round2 }}
+**Governance Validation:** {{ validation_result.get('status', 'unknown') | upper }}
+
+{% set flags = validation_result.get('flags', []) %}
+{% if flags %}
+### Risk Flags
+
+{% for flag in flags %}
+- ⚠️ `{{ flag }}`
+{% endfor %}
+{% else %}
+✅ No risk flags detected.
+{% endif %}
+
+{% set details = validation_result.get('details', {}) %}
+{% if details %}
+### Validation Details
+
+{% if details.get('legal_risk') %}
+- **Legal risk score:** {{ details['legal_risk'].get('risk_score', 0) | round2 }}
+- **Legal risk passed:** {{ details['legal_risk'].get('passed', True) }}
+{% endif %}
+{% if details.get('tap') %}
+- **TAP Protocol:** {{ 'PASSED' if details['tap'].get('passed') else 'FLAGGED' }}
+{% endif %}
+{% if details.get('21_laws') %}
+- **21 Laws:** {{ 'PASSED' if details['21_laws'].get('passed') else 'FLAGGED' }}
+{% endif %}
+{% endif %}
+
+---
+
+## 5. Competitive Context
+
+{% set signals = analysis_result.get('competitive_signals', []) %}
+{% if signals %}
+Competitive signals detected:
+
+{% for sig in signals %}
+- {{ sig }}
+{% endfor %}
+{% else %}
+*No competitive signals detected.*
+{% endif %}
+
+**Source credibility score:** {{ analysis_result.get('credibility_score', 0.5) | round2 }}
+**Historical relevance:** {{ analysis_result.get('historical_relevance', 0.5) | round2 }}
+**Sentiment:** {{ analysis_result.get('sentiment', {}).get('label', 'neutral') }}
+(score: {{ analysis_result.get('sentiment', {}).get('score', 0) | round2 }})
+
+---
+
+## 6. Opportunity Scoring
+
+{% set sim = simulation_result %}
+| Metric | Value |
+|--------|-------|
+| Risk Score | {{ sim.get('risk_score', 0.5) | round2 }} |
+| Adoption Likelihood | {{ sim.get('forecast', {}).get('adoption_likelihood', 0.5) | round2 }} |
+| Impact Projection | {{ sim.get('forecast', {}).get('impact_projection', 0) | round2 }} |
+
+---
+
+## 7. Simulation Log
+
+{% set scenarios = simulation_result.get('scenario_results', []) %}
+{% if scenarios %}
+### Monte Carlo Scenarios
+
+{% for sc in scenarios %}
+**{{ sc.get('name', 'Scenario') }}**
+{% set mc = sc.get('mc_result', {}) %}
+- P5: {{ mc.get('p5', 0) | round2 }} | P50: {{ mc.get('p50', 0) | round2 }} | P95: {{ mc.get('p95', 0) | round2 }}
+- Risk Score: {{ mc.get('risk_score', 0) | round2 }}
+- Iterations: {{ mc.get('iterations', 0) }}
+
+{% endfor %}
+{% else %}
+*No simulation data available.*
+{% endif %}
+
+{% set bands = simulation_result.get('confidence_bands', {}) %}
+{% if bands %}
+### Confidence Bands
+
+| Percentile | Value |
+|-----------|-------|
+| P5 (pessimistic) | {{ bands.get('p5', 0) | round2 }} |
+| P50 (base) | {{ bands.get('p50', 0) | round2 }} |
+| P95 (optimistic) | {{ bands.get('p95', 0) | round2 }} |
+{% endif %}
+
+---
+
+## 8. Strategy Recommendations
+
+{% set recs = strategy_result.get('recommendations', []) %}
+{% if recs %}
+{% for rec in recs %}
+### {{ rec.get('rank', loop.index) }}. {{ rec.get('title', 'Recommendation') }}
+
+{{ rec.get('description', '') }}
+
+**Confidence:** {{ rec.get('confidence', 0) | pct }}
+**Risk Level:** {{ rec.get('risk_level', 'unknown') | upper }}
+
+{% if rec.get('pathway') %}
+**Pathway:**
+{% for step in rec['pathway'] %}
+{{ loop.index }}. {{ step }}
+{% endfor %}
+{% endif %}
+
+---
+{% endfor %}
+{% else %}
+*No strategy recommendations generated.*
+{% endif %}
+
+## 9. Prediction Dashboard
+
+{% set forecast = simulation_result.get('forecast', {}) %}
+{% if forecast and not forecast.get('error') %}
+**Forecast Backend:** {{ forecast.get('backend', 'unknown') }}
+
+| Scenario | Projection |
+|----------|-----------|
+{% for sc in forecast.get('scenarios', []) %}
+| {{ sc.get('name', '') | title }} | {{ sc.get('projection', 0) | round2 }} |
+{% endfor %}
+
+**Adoption Likelihood:** {{ forecast.get('adoption_likelihood', 0.5) | pct }}
+**Impact Projection:** {{ forecast.get('impact_projection', 0) | round2 }}
+{% else %}
+*Insufficient time-series data for forecasting.*
+{% endif %}
+
+---
+
+## 10. Confidence Scores Summary
+
+| Component | Score |
+|-----------|-------|
+| Source Credibility | {{ analysis_result.get('credibility_score', 0.5) | round2 }} |
+| Historical Relevance | {{ analysis_result.get('historical_relevance', 0.5) | round2 }} |
+| Simulation Risk | {{ simulation_result.get('risk_score', 0.5) | round2 }} |
+| Governance Risk | {{ validation_result.get('risk_score', 0.0) | round2 }} |
+
+---
+
+## 11. Next Steps
+
+{% set actions = recommendations.get('actions', []) %}
+{% if actions %}
+{% for action in actions %}
+{{ action.get('priority', loop.index) }}. **{{ action.get('action', '') }}**
+   - {{ action.get('rationale', '') }}
+   - Confidence: {{ action.get('confidence', 0) | pct }}
+   {% if action.get('risk_flags') %}
+   - Risk flags: {{ action['risk_flags'] | join(', ') }}
+   {% endif %}
+
+{% endfor %}
+{% else %}
+*No next-step actions generated.*
+{% endif %}
+
+---
+
+## 12. Risk Flags Summary
+
+{% set all_flags = validation_result.get('flags', []) %}
+{% if all_flags %}
+| # | Flag | Severity |
+|---|------|---------|
+{% for flag in all_flags %}
+| {{ loop.index }} | `{{ flag }}` | {{ 'CRITICAL' if flag.startswith('CRITICAL_') else ('HIGH' if flag.startswith('LEGAL_') or flag.startswith('TAP_') else 'MEDIUM') }} |
+{% endfor %}
+{% else %}
+✅ **No risk flags.** All governance checks passed.
+{% endif %}
+
+---
+
+## 13. Governance Log
+
+| Check | Status |
+|-------|--------|
+| TAP Protocol | {{ '✅ PASSED' if validation_result.get('details', {}).get('tap', {}).get('passed', True) else '❌ FLAGGED' }} |
+| 21 Laws | {{ '✅ PASSED' if validation_result.get('details', {}).get('21_laws', {}).get('passed', True) else '❌ FLAGGED' }} |
+| 110% Protocol | {{ '✅ PASSED' if validation_result.get('details', {}).get('110_protocol', {}).get('passed', True) else '❌ FLAGGED' }} |
+| Legal Risk | {{ '✅ PASSED' if validation_result.get('details', {}).get('legal_risk', {}).get('passed', True) else '❌ FLAGGED' }} |
+| Overall | {{ '✅ VALIDATED' if validation_result.get('passed', False) else '❌ FLAGGED' }} |
+
+---
+
+*Report generated by Universal Discovery System · {{ generated_at }}*
