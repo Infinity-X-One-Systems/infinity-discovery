@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setup Guide — Infinity Discovery</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    .setup-step { background: rgba(255,255,255,0.04); border-left: 4px solid #6e40c9; border-radius: 8px; padding: 1.5rem 2rem; margin: 1.5rem 0; }
+    .setup-step h3 { margin-top: 0; color: #e2b714; }
+    .answer-box { background: rgba(46,213,115,0.12); border: 1px solid #2ed573; border-radius: 6px; padding: 0.8rem 1.2rem; font-size: 1.15rem; font-weight: 700; color: #2ed573; display: inline-block; margin: 0.5rem 0; }
+    .warn-box { background: rgba(255,165,0,0.1); border: 1px solid orange; border-radius: 6px; padding: 0.8rem 1.2rem; color: #ffa502; margin: 1rem 0; }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+    th { background: rgba(110,64,201,0.3); padding: 0.6rem 1rem; text-align: left; }
+    td { padding: 0.5rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    code { background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+    pre { background: #0d1117; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 1rem 1.5rem; overflow-x: auto; }
+    .step-num { display: inline-block; background: #6e40c9; color: white; border-radius: 50%; width: 2rem; height: 2rem; line-height: 2rem; text-align: center; font-weight: 700; margin-right: 0.75rem; }
+    nav a { color: #6e40c9; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    nav { padding: 1rem 2rem; }
+    main { max-width: 900px; margin: 0 auto; padding: 2rem; }
+    h2 { border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+  <nav><a href="../">← Infinity Discovery Home</a></nav>
+  <main>
+    <h1>⚙️ First-Time Setup Guide</h1>
+
+    <div class="warn-box">
+      <strong>Seeing a 404 — "main branch does not contain .github/workflows"?</strong><br>
+      This means the pull request has not been merged yet.
+      All workflows, code, and docs are on the PR branch.
+      <strong>Merge the PR first (Step 1 below), then come back here.</strong>
+    </div>
+
+    <!-- ------------------------------------------------------------------ -->
+    <h2><span class="step-num">1</span> Merge the Pull Request</h2>
+    <div class="setup-step">
+      <h3>Action Required Before Anything Else</h3>
+      <ol>
+        <li>Go to <strong>Pull Requests</strong> in this repository.</li>
+        <li>Open the PR: <em>"Build Shadow Headless Browser API + Universal Discovery System"</em></li>
+        <li>Click <strong>Merge pull request → Confirm merge</strong>.</li>
+      </ol>
+      <p>After merge, <code>main</code> will contain <code>.github/workflows/</code>, <code>discovery-system/</code>, <code>docs/</code>, and everything else.</p>
+    </div>
+
+    <!-- ------------------------------------------------------------------ -->
+    <h2><span class="step-num">2</span> Enable GitHub Pages</h2>
+    <div class="setup-step">
+      <h3>Which option to choose:</h3>
+      <div class="answer-box">✅ Select "GitHub Actions" (not "Deploy from a branch")</div>
+      <ol>
+        <li>Go to <strong>Settings → Pages</strong>.</li>
+        <li>Under <strong>Source</strong>, click the dropdown → choose <strong>GitHub Actions</strong>.</li>
+        <li>The <code>pages.yml</code> workflow will deploy your docs site automatically on every push to <code>main</code>.</li>
+        <li>Your docs will be live at:<br>
+          <code>https://infinity-x-one-systems.github.io/infinity-discovery</code>
+        </li>
+      </ol>
+      <p>You can also trigger a manual deploy: <strong>Actions → GitHub Pages — Documentation Portal → Run workflow</strong>.</p>
+    </div>
+
+    <!-- ------------------------------------------------------------------ -->
+    <h2><span class="step-num">3</span> Enable GitHub Projects Automation</h2>
+    <div class="setup-step">
+      <h3>Auto-manage issues and PRs on a Kanban board</h3>
+      <ol>
+        <li>Create a Project board in the <strong>Infinity-X-One-Systems</strong> org.</li>
+        <li>Note the project number from the URL (e.g. <code>.../projects/<strong>1</strong></code>).</li>
+        <li>Go to <strong>Settings → Secrets and variables → Actions → Variables</strong> and add:
+          <table>
+            <tr><th>Variable</th><th>Value</th></tr>
+            <tr><td><code>PROJECT_NUMBER</code></td><td>Your project number</td></tr>
+            <tr><td><code>PROJECT_ORG</code></td><td><code>Infinity-X-One-Systems</code></td></tr>
+          </table>
+        </li>
+        <li>Add a <strong>Secret</strong> named <code>PROJECT_TOKEN</code> — a PAT with <code>project</code> scope.</li>
+      </ol>
+    </div>
+
+    <!-- ------------------------------------------------------------------ -->
+    <h2><span class="step-num">4</span> Open in GitHub Codespaces</h2>
+    <div class="setup-step">
+      <h3>Full cloud dev environment — no local setup needed</h3>
+      <p>Click to open:</p>
+      <pre><code>https://github.com/codespaces/new?hide_repo_select=true&amp;repo=Infinity-X-One-Systems/infinity-discovery</code></pre>
+      <ul>
+        <li>All ports forwarded: 3000 (API), 3001 (Frontend), 3002 (Grafana), 8000 (Discovery), 8001 (Runbook)</li>
+        <li>Admin Portal opens automatically in browser</li>
+        <li>Recommended machine: <strong>4 CPUs / 16 GB RAM / 32 GB storage</strong></li>
+      </ul>
+    </div>
+
+    <!-- ------------------------------------------------------------------ -->
+    <h2><span class="step-num">5</span> Register a Self-Hosted Runner (Optional)</h2>
+    <div class="setup-step">
+      <h3>For GPU acceleration, faster builds, local Docker mesh access</h3>
+      <pre><code># Get your token: Settings → Actions → Runners → New self-hosted runner
+RUNNER_TOKEN=&lt;your-token&gt; .github/runner/register-runner.sh</code></pre>
+      <p>Then enable in CI: go to <strong>Settings → Variables</strong> and add <code>USE_SELF_HOSTED_RUNNER = true</code>.</p>
+    </div>
+
+    <!-- ------------------------------------------------------------------ -->
+    <h2><span class="step-num">6</span> Start the Local Stack</h2>
+    <div class="setup-step">
+      <pre><code>cd discovery-system
+cp .env.example .env
+# Edit .env — set ADMIN_TOKEN at minimum
+
+docker-compose up -d
+docker-compose ps   # verify all services healthy</code></pre>
+      <table>
+        <tr><th>Service</th><th>URL</th><th>Purpose</th></tr>
+        <tr><td>Shadow API</td><td>http://localhost:3000</td><td>Headless browser REST API</td></tr>
+        <tr><td>Frontend</td><td>http://localhost:3001</td><td>Admin portal</td></tr>
+        <tr><td>Grafana</td><td>http://localhost:3002</td><td>Dashboards</td></tr>
+        <tr><td>Discovery</td><td>http://localhost:8000</td><td>AI pipeline</td></tr>
+        <tr><td>Runbook API</td><td>http://localhost:8001</td><td>Mission trigger</td></tr>
+        <tr><td>Prometheus</td><td>http://localhost:9090</td><td>Metrics</td></tr>
+        <tr><td>Qdrant</td><td>http://localhost:6333</td><td>Vector store</td></tr>
+        <tr><td>Ollama</td><td>http://localhost:11434</td><td>Local LLM</td></tr>
+      </table>
+    </div>
+
+    <!-- ------------------------------------------------------------------ -->
+    <h2>Quick Reference</h2>
+    <table>
+      <tr><th>GitHub UI Screen</th><th>Question</th><th>Answer</th></tr>
+      <tr><td>Settings → Pages</td><td>Source</td><td><strong>GitHub Actions</strong></td></tr>
+      <tr><td>Pages → workflow picker</td><td>Which workflow?</td><td><strong>GitHub Pages — Documentation Portal</strong></td></tr>
+      <tr><td>Settings → Actions → Runners</td><td>Runner type</td><td><strong>Linux / x64</strong></td></tr>
+      <tr><td>Codespaces new instance</td><td>Machine type</td><td><strong>4-core</strong></td></tr>
+      <tr><td>Projects new board</td><td>Template</td><td><strong>Board (Kanban)</strong></td></tr>
+    </table>
+
+  </main>
+</body>
+</html>
