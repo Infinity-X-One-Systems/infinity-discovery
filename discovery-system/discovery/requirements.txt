@@ -57,3 +57,15 @@ pydantic-settings==2.1.0
 # Utilities
 python-dotenv==1.0.1
 tenacity==8.2.3
+
+# Runbook API
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+
+# Test / SQLite fallback
+aiosqlite>=0.20.0
+
+# Google Workspace integration
+google-api-python-client>=2.118.0
+google-auth>=2.27.0
+google-auth-httplib2>=0.2.0
