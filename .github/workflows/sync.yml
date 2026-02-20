@@ -76,7 +76,7 @@ jobs:
         repo: ${{ fromJson(needs.list-org-repos.outputs.repos) }}
     steps:
       - name: Checkout infinity-discovery
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
           token: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
@@ -146,7 +146,7 @@ jobs:
     if: github.event.inputs.direction == 'pull' || github.event.inputs.direction == 'both' || github.event_name == 'schedule'
     steps:
       - name: Checkout infinity-discovery
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
           token: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}

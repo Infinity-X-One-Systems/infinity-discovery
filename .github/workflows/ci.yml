@@ -21,7 +21,7 @@ jobs:
       run:
         working-directory: discovery-system/api
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -37,7 +37,7 @@ jobs:
       run:
         working-directory: discovery-system/discovery
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -67,7 +67,7 @@ jobs:
       run:
         working-directory: discovery-system/frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -81,7 +81,7 @@ jobs:
     runs-on: ${{ vars.USE_SELF_HOSTED_RUNNER == 'true' && fromJSON('["self-hosted", "infinity-discovery"]') || 'ubuntu-latest' }}
     needs: [lint-and-test-api, lint-and-test-discovery, lint-and-test-frontend]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Build API Docker image
         run: docker build -t shadow-headless-api:ci discovery-system/api
       - name: Build Discovery Docker image

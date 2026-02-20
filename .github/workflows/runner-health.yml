@@ -43,7 +43,7 @@ jobs:
           echo "- **Status:** ✅ Healthy"          >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Verify Docker Compose config
         run: |
@@ -74,7 +74,7 @@ jobs:
           echo "- **Status:** ✅ Healthy"           >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Verify local Docker mesh
         run: |
