@@ -482,5 +482,87 @@ See `discovery-system/.env.example` for the full list. Critical variables:
 
 ---
 
+## 16. GITHUB PLATFORM INTEGRATIONS
+
+### GitHub Projects (Board Automation)
+The project board is automatically managed by `.github/workflows/project-automation.yml`.
+
+- **New issue opened** → added to the board as `Todo`
+- **New PR opened** → added as `In Progress`
+- **PR merged / issue closed** → moved to `Done`
+- **Reopened** → moved back to `Todo`
+
+**Configuration** (Repository → Settings → Variables):
+| Variable | Description |
+|----------|-------------|
+| `PROJECT_NUMBER` | Number in the project URL (e.g. `.../projects/1` → `1`) |
+| `PROJECT_ORG` | Organization slug (default: `Infinity-X-One-Systems`) |
+
+**Required secret**: `PROJECT_TOKEN` — PAT with `project` scope (or use `GITHUB_TOKEN` if it has project permissions).
+
+---
+
+### GitHub Pages (Documentation Portal)
+The documentation site is deployed automatically to:
+> `https://infinity-x-one-systems.github.io/infinity-discovery`
+
+**Workflow**: `.github/workflows/pages.yml`
+- Triggers on push to `main`/`master` when `docs/**` or `discovery-system/RUNBOOK.md` changes
+- Source directory: `docs/`
+- Includes: landing page, API reference, rendered RUNBOOK
+
+**Enable Pages** in repo settings:
+1. Settings → Pages → Source → GitHub Actions
+2. Push to `main` to trigger first deployment
+
+---
+
+### GitHub Codespaces (Cloud Dev Environment)
+Configuration: `.devcontainer/devcontainer.json`
+
+Opens a full-stack cloud dev environment with all 10 services running:
+```
+https://github.com/codespaces/new?repo=Infinity-X-One-Systems/infinity-discovery
+```
+
+- **All ports forwarded**: 3000, 3001, 3002, 5432, 6333, 6379, 8000, 8001, 9090, 11434
+- **Admin Portal** auto-opens in browser (port 3001)
+- **All extensions** pre-installed (Copilot, Continue.dev for Ollama, Docker, Python, ESLint)
+- **Environment pre-wired**: `PYTHONPATH`, `OLLAMA_BASE_URL`, all service URLs
+- **Lifecycle scripts**: `npm ci`, `pip install -r requirements.txt`, `.env` auto-copied from `.env.example`
+
+**Recommended machine type**: 4 CPUs / 16 GB RAM / 32 GB storage
+
+---
+
+### GitHub Runners (Self-Hosted CI)
+
+**Self-hosted runner registration**:
+```bash
+RUNNER_TOKEN=<token_from_settings> .github/runner/register-runner.sh
+```
+Get your token: `Settings → Actions → Runners → New self-hosted runner`
+
+The script auto-installs as a systemd service on Linux and verifies Docker, Ollama, Node.js, Python.
+
+**Runner label**: `infinity-discovery`
+
+**Activate self-hosted CI** — set repository variable:
+```
+USE_SELF_HOSTED_RUNNER = true
+```
+
+All CI jobs (`lint-and-test-api`, `lint-and-test-discovery`, `lint-and-test-frontend`, `docker-build`) will then run on `[self-hosted, infinity-discovery]` runners.
+
+**Runner health check**: `.github/workflows/runner-health.yml` — runs daily at 06:00 UTC.
+
+**Benefits of self-hosted runners**:
+- GPU acceleration for Ollama (set `OLLAMA_NUM_GPU=1`)
+- Faster builds (no cold start)
+- Access to local Docker mesh services
+- Persistent Ollama model cache
+
+---
+
 *This instruction set is sovereign. It supersedes any default Copilot behaviour in this repository.*
 *TAP Protocol Active. Governance Enforced. Zero Human Hands Mode: ENABLED.*

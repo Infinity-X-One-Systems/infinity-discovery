@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Infinity Discovery — Universal AI-powered intelligence and discovery platform.">
+  <title>Infinity Discovery — Universal Discovery System</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔭</text></svg>">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container">
+      <div class="brand">
+        <span class="brand-icon">∞</span>
+        <span class="brand-name">Infinity Discovery</span>
+        <span class="brand-tag">Universal Discovery System</span>
+      </div>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#api">API</a>
+        <a href="runbook/">Runbook</a>
+        <a href="https://github.com/Infinity-X-One-Systems/infinity-discovery" target="_blank" class="btn-primary">GitHub →</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <h1>Universal AI-Powered<br><span class="highlight">Discovery Intelligence</span></h1>
+      <p class="hero-sub">
+        Discover anyone, anything, any system, any question.<br>
+        Fully autonomous — zero human hands — enterprise-grade.
+      </p>
+      <div class="hero-actions">
+        <a href="https://github.com/codespaces/new?hide_repo_select=true&repo=Infinity-X-One-Systems/infinity-discovery" class="btn-primary" target="_blank">
+          🚀 Open in Codespaces
+        </a>
+        <a href="https://github.com/Infinity-X-One-Systems/infinity-discovery" class="btn-outline" target="_blank">
+          View on GitHub
+        </a>
+      </div>
+      <div class="badges">
+        <img src="https://img.shields.io/badge/Node.js-20-green?style=flat-square&logo=node.js" alt="Node.js">
+        <img src="https://img.shields.io/badge/Python-3.11-blue?style=flat-square&logo=python" alt="Python">
+        <img src="https://img.shields.io/badge/Next.js-14-black?style=flat-square&logo=next.js" alt="Next.js">
+        <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker" alt="Docker">
+        <img src="https://img.shields.io/badge/Ollama-Local_LLM-black?style=flat-square" alt="Ollama">
+        <img src="https://img.shields.io/badge/TAP_Protocol-Governed-purple?style=flat-square" alt="TAP Protocol">
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Start -->
+  <section class="quick-start">
+    <div class="container">
+      <h2>Quick Start</h2>
+      <pre><code class="bash">git clone https://github.com/Infinity-X-One-Systems/infinity-discovery.git
+cd infinity-discovery/discovery-system
+cp .env.example .env
+# ⚠️  Set a strong random ADMIN_TOKEN before starting — never use the example value in production:
+#    openssl rand -hex 32   (Linux/macOS)
+#    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+docker compose up -d          # start all 10 services
+curl http://localhost:3000/health</code></pre>
+      <p>Then open the <strong>Admin Portal</strong> at <a href="http://localhost:3001" target="_blank">localhost:3001</a></p>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" class="features">
+    <div class="container">
+      <h2>System Capabilities</h2>
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="card-icon">🕷️</div>
+          <h3>Shadow Headless Browser</h3>
+          <p>11-endpoint REST API powered by Playwright. Search, crawl, snapshot, screenshot, PDF, extract, render — with proxy rotation and robots.txt compliance.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🧠</div>
+          <h3>12-Agent Council</h3>
+          <p>Multi-mind AI council: Analyst, Historian, Government Expert, Validator, Financial Expert, Predictor, Visionary, Opportunity, CEO, Consensus Expert, Documentation Expert, Expert Organizer.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔄</div>
+          <h3>Self-Reflecting System</h3>
+          <p>Hourly self-reflection loop with FailureTracker, ReflectionEngine, and EvolutionEngine. The system learns from failures and self-evolves to ensure they don't repeat.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🦙</div>
+          <h3>Local-First LLM</h3>
+          <p>Priority chain: Ollama (local Docker) → Groq → OpenAI → Gemini → Vertex AI → Copilot → Mock. Always resolves — works offline with zero API keys.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📋</div>
+          <h3>Mission Runbooks</h3>
+          <p>Mission 1: Universal seed crawler with recursive keyword expansion. Mission 2: Top-30 industry analysis → company discovery → benchmark → 5× simulation loop → dev handoff.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🛡️</div>
+          <h3>TAP Protocol Governance</h3>
+          <p>Policy → Authority → Truth. Public data only. PII auto-redaction. Kill switch. Immutable audit logs. Legal risk scoring. Every output has a confidence score.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔧</div>
+          <h3>Manus Tools Interface</h3>
+          <p>19-tool unified dispatcher compatible with ChatGPT function calling, Copilot Mobile, and the Infinity Orchestrator. OpenAPI 3.1 spec auto-generated.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📊</div>
+          <h3>Benchmark Scoring</h3>
+          <p>8-dimension composite scoring: user happiness, efficiency, profitability, innovation, employee happiness, automation, market position, AI readiness.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🌱</div>
+          <h3>Universal Seed List</h3>
+          <p>Redis-backed CRUD for URLs and keywords. Bulk operations, tag filtering, priority scoring. Configurable scheduler (1 min–24 h) with Google Calendar sync.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Architecture -->
+  <section id="architecture" class="architecture">
+    <div class="container">
+      <h2>System Architecture</h2>
+      <div class="arch-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>Tech</th>
+              <th>Port</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>🕷️ Shadow API</td><td>Node.js + Playwright</td><td>3000</td><td>Headless browser REST API + Manus tools</td></tr>
+            <tr><td>🐍 Discovery</td><td>Python + FastAPI</td><td>8000</td><td>10 parallel agents + 12-agent council</td></tr>
+            <tr><td>📋 Runbook</td><td>FastAPI</td><td>8001</td><td>Mission 1 &amp; 2 runbook trigger API</td></tr>
+            <tr><td>🖥️ Frontend</td><td>Next.js 14</td><td>3001</td><td>Admin portal + discovery UI</td></tr>
+            <tr><td>🦙 Ollama</td><td>Ollama</td><td>11434</td><td>Local LLM inference (llama3, codellama…)</td></tr>
+            <tr><td>🗄️ PostgreSQL</td><td>postgres:15</td><td>5432</td><td>Relational data + audit logs</td></tr>
+            <tr><td>⚡ Redis</td><td>redis:7</td><td>6379</td><td>Cache + job queues + seed store</td></tr>
+            <tr><td>🔍 Qdrant</td><td>Qdrant</td><td>6333</td><td>Vector store for semantic search</td></tr>
+            <tr><td>📈 Prometheus</td><td>Prometheus</td><td>9090</td><td>Metrics collection</td></tr>
+            <tr><td>📊 Grafana</td><td>Grafana</td><td>3002</td><td>Dashboards + alerting</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- API Reference -->
+  <section id="api" class="api-ref">
+    <div class="container">
+      <h2>API Reference</h2>
+      <p>All endpoints at <code>http://localhost:3000/api/v1/</code></p>
+      <div class="grid grid-2">
+        <div class="card code-card">
+          <h3>Search</h3>
+          <pre><code>POST /api/v1/search
+{
+  "query": "quantum computing 2025",
+  "engine": "google",
+  "options": { "numResults": 20 }
+}</code></pre>
+        </div>
+        <div class="card code-card">
+          <h3>Tools (Manus)</h3>
+          <pre><code>POST /api/v1/tools
+{
+  "tool": "browser_search",
+  "input": {
+    "query": "top AI companies",
+    "engine": "google"
+  }
+}</code></pre>
+        </div>
+        <div class="card code-card">
+          <h3>Trigger Mission 2</h3>
+          <pre><code>POST /api/v1/admin/runbook/trigger
+X-Admin-Token: &lt;token&gt;
+{
+  "runbook": "mission2",
+  "options": {"top_n_industries": 30}
+}</code></pre>
+        </div>
+        <div class="card code-card">
+          <h3>Seed List</h3>
+          <pre><code>POST /api/v1/seeds
+{
+  "type": "keyword",
+  "value": "fintech AI 2025",
+  "tags": ["finance","ai"],
+  "priority": 9
+}</code></pre>
+        </div>
+      </div>
+      <p style="text-align:center;margin-top:2rem">
+        <a href="https://github.com/Infinity-X-One-Systems/infinity-discovery/blob/main/discovery-system/RUNBOOK.md" class="btn-primary" target="_blank">
+          📖 Full API Runbook
+        </a>
+        <a href="http://localhost:3000/api/v1/tools/openapi.json" class="btn-outline" target="_blank">
+          OpenAPI Spec (local)
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <!-- GitHub Integration -->
+  <section class="github-integrations">
+    <div class="container">
+      <h2>GitHub Integrations</h2>
+      <div class="grid grid-4">
+        <div class="card center">
+          <div class="card-icon">📦</div>
+          <h3>GitHub Projects</h3>
+          <p>Issues and PRs auto-added to the project board. Status auto-updated on merge/close.</p>
+        </div>
+        <div class="card center">
+          <div class="card-icon">🌐</div>
+          <h3>GitHub Pages</h3>
+          <p>This documentation site, auto-deployed from <code>docs/</code> on every push to main.</p>
+        </div>
+        <div class="card center">
+          <div class="card-icon">💻</div>
+          <h3>GitHub Codespaces</h3>
+          <p>Full-stack cloud dev environment. All 10 services start automatically with <code>.devcontainer/</code>.</p>
+          <a href="https://github.com/codespaces/new?hide_repo_select=true&repo=Infinity-X-One-Systems/infinity-discovery" class="btn-sm" target="_blank">Open Codespace</a>
+        </div>
+        <div class="card center">
+          <div class="card-icon">⚙️</div>
+          <h3>Self-Hosted Runners</h3>
+          <p>Run CI on your own hardware with GPU + Ollama support. Register with <code>register-runner.sh</code>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <p>
+        <strong>Infinity Discovery</strong> by
+        <a href="https://github.com/Infinity-X-One-Systems" target="_blank">Infinity-X-One-Systems</a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/Infinity-X-One-Systems/infinity-discovery" target="_blank">GitHub</a>
+        &nbsp;·&nbsp;
+        <a href="runbook/">Runbook</a>
+        &nbsp;·&nbsp;
+        TAP Protocol Active &nbsp;·&nbsp; Governance Enforced
+      </p>
+      <p class="footer-sub">Universal Discovery System — Anyone · Anything · Any System · Any Question</p>
+    </div>
+  </footer>
+</body>
+</html>

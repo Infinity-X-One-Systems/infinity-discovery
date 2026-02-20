@@ -1,0 +1,173 @@
+{
+  // ---------------------------------------------------------------------------
+  // Infinity Discovery — GitHub Codespaces / Dev Container
+  //
+  // This configuration launches the full Docker Compose stack inside a
+  // Codespace, giving you a complete cloud development environment with:
+  //   - Shadow Headless Browser API  (port 3000)
+  //   - Python Discovery Pipeline     (port 8000)
+  //   - Runbook FastAPI               (port 8001)
+  //   - Next.js Frontend              (port 3001)
+  //   - Ollama local LLM              (port 11434)
+  //   - PostgreSQL                    (port 5432)
+  //   - Redis                         (port 6379)
+  //   - Qdrant vector store           (port 6333)
+  //   - Prometheus                    (port 9090)
+  //   - Grafana                       (port 3002)
+  //
+  // Open in Codespaces:
+  //   https://github.com/codespaces/new?repo=Infinity-X-One-Systems/infinity-discovery
+  // ---------------------------------------------------------------------------
+
+  "name": "Infinity Discovery — Full Stack",
+
+  // Use Docker Compose to start the full service mesh
+  "dockerComposeFile": "../discovery-system/docker-compose.yml",
+  "service": "api",
+  "workspaceFolder": "/workspace",
+
+  // Mount the repo root into /workspace
+  "mounts": [
+    "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached"
+  ],
+
+  // Override the entrypoint so the devcontainer starts a shell instead of the API
+  "overrideCommand": true,
+
+  // ---------------------------------------------------------------------------
+  // Lifecycle scripts
+  // ---------------------------------------------------------------------------
+  "onCreateCommand": {
+    "node-deps":   "cd /workspace/discovery-system/api      && npm ci --prefer-offline 2>&1 || true",
+    "python-deps": "cd /workspace/discovery-system/discovery && pip install -r requirements.txt --quiet 2>&1 || true",
+    "frontend-deps": "cd /workspace/discovery-system/frontend && npm ci --prefer-offline 2>&1 || true"
+  },
+
+  "postCreateCommand": {
+    "copy-env": "[ -f /workspace/discovery-system/.env ] || cp /workspace/discovery-system/.env.example /workspace/discovery-system/.env"
+  },
+
+  "postAttachCommand": {
+    // Pull a small default model lazily on first attach (background, non-blocking).
+    // Models are multi-GB — pulling during onCreateCommand would significantly delay Codespace startup.
+    // To pull manually: docker exec discovery-ollama ollama pull llama3
+    "ollama-pull-bg": "docker exec discovery-ollama ollama pull llama3 2>/dev/null &echo 'Ollama model pull started in background. Monitor: docker exec discovery-ollama ollama list' || true"
+  },
+
+  "postStartCommand": "echo '🚀 Infinity Discovery devcontainer ready. Services starting via Docker Compose...'",
+
+  // ---------------------------------------------------------------------------
+  // Forwarded ports
+  // ---------------------------------------------------------------------------
+  "forwardPorts": [3000, 3001, 3002, 5432, 6333, 6379, 8000, 8001, 9090, 11434],
+  "portsAttributes": {
+    "3000": { "label": "Shadow API",         "onAutoForward": "notify" },
+    "3001": { "label": "Admin Portal",       "onAutoForward": "openBrowser" },
+    "3002": { "label": "Grafana",            "onAutoForward": "notify" },
+    "5432": { "label": "PostgreSQL",         "onAutoForward": "silent" },
+    "6333": { "label": "Qdrant",             "onAutoForward": "silent" },
+    "6379": { "label": "Redis",              "onAutoForward": "silent" },
+    "8000": { "label": "Discovery API",      "onAutoForward": "notify" },
+    "8001": { "label": "Runbook API",        "onAutoForward": "notify" },
+    "9090": { "label": "Prometheus",         "onAutoForward": "silent" },
+    "11434": { "label": "Ollama LLM",        "onAutoForward": "silent" }
+  },
+
+  // ---------------------------------------------------------------------------
+  // VS Code extensions (same set as .vscode/extensions.json)
+  // ---------------------------------------------------------------------------
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.black-formatter",
+        "ms-python.isort",
+        "ms-python.flake8",
+        "ms-python.vscode-pylance",
+        "esbenp.prettier-vscode",
+        "dbaeumer.vscode-eslint",
+        "ms-azuretools.vscode-docker",
+        "github.copilot",
+        "github.copilot-chat",
+        "continue.continue",
+        "humao.rest-client",
+        "rangav.vscode-thunder-client",
+        "redhat.vscode-yaml",
+        "tamasfe.even-better-toml",
+        "mikestead.dotenv",
+        "samuelcolvin.jinjahtml",
+        "eamodio.gitlens",
+        "mhutchie.git-graph",
+        "streetsidesoftware.code-spell-checker",
+        "dsznajder.es7-react-js-snippets",
+        "bradlc.vscode-tailwindcss",
+        "yzhang.markdown-all-in-one",
+        "bierner.markdown-mermaid"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/bin/python3",
+        "python.analysis.extraPaths": ["/workspace/discovery-system/discovery"],
+        "[python]": {
+          "editor.defaultFormatter": "ms-python.black-formatter",
+          "editor.formatOnSave": true
+        },
+        "[javascript]": {
+          "editor.defaultFormatter": "esbenp.prettier-vscode",
+          "editor.formatOnSave": true
+        },
+        "[typescript]": {
+          "editor.defaultFormatter": "esbenp.prettier-vscode",
+          "editor.formatOnSave": true
+        },
+        "[typescriptreact]": {
+          "editor.defaultFormatter": "esbenp.prettier-vscode",
+          "editor.formatOnSave": true
+        },
+        "terminal.integrated.env.linux": {
+          "PYTHONPATH": "/workspace/discovery-system/discovery",
+          "OLLAMA_BASE_URL": "http://localhost:11434",
+          "DISCOVERY_URL": "http://localhost:8000",
+          "RUNBOOK_URL": "http://localhost:8001",
+          "INTERNAL_BASE_URL": "http://localhost:3000"
+        },
+        "files.exclude": {
+          "**/__pycache__": true,
+          "**/.pytest_cache": true,
+          "**/node_modules": true,
+          "**/.next": true,
+          "**/.venv": true
+        }
+      }
+    }
+  },
+
+  // ---------------------------------------------------------------------------
+  // Container environment variables
+  // ---------------------------------------------------------------------------
+  "remoteEnv": {
+    "PYTHONPATH": "/workspace/discovery-system/discovery",
+    "OLLAMA_BASE_URL": "http://localhost:11434",
+    "DISCOVERY_URL": "http://localhost:8000",
+    "RUNBOOK_URL": "http://localhost:8001",
+    "INTERNAL_BASE_URL": "http://localhost:3000",
+    "NODE_ENV": "development"
+  },
+
+  // Run as non-root inside the API container
+  "remoteUser": "node",
+
+  // Codespace machine type recommendation
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+
+  // GitHub Codespaces-specific settings
+  "codespaces": {
+    "openFiles": [
+      "README.md",
+      "discovery-system/.env.example"
+    ]
+  }
+}

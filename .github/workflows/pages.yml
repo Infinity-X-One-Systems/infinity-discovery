@@ -1,0 +1,112 @@
+name: GitHub Pages — Documentation Portal
+
+# ---------------------------------------------------------------------------
+# Builds and publishes the Infinity Discovery documentation site to
+# GitHub Pages at:  https://infinity-x-one-systems.github.io/infinity-discovery
+#
+# What gets published:
+#   - /docs/           static HTML documentation portal
+#   - /docs/api/       auto-generated API reference (from OpenAPI spec)
+#   - /docs/runbook/   operational RUNBOOK.md rendered as HTML
+#
+# Triggers:
+#   - Push to main/master (docs/ or discovery-system/ changes)
+#   - Manual dispatch
+# ---------------------------------------------------------------------------
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "docs/**"
+      - "discovery-system/RUNBOOK.md"
+      - "README.md"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+# Required permissions for Pages deployment
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Only one Pages deployment at a time
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Build the documentation site
+  # ---------------------------------------------------------------------------
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install markdown-to-html converter
+        run: npm install -g marked@12 highlight.js 2>/dev/null || true
+
+      - name: Build documentation site
+        run: |
+          # docs/ already contains the static site; just enrich it
+
+          # 1. Convert RUNBOOK.md to HTML
+          mkdir -p docs/runbook
+          if command -v marked >/dev/null 2>&1 && [ -f discovery-system/RUNBOOK.md ]; then
+            marked discovery-system/RUNBOOK.md > docs/runbook/index.html
+            # Wrap in docs HTML template
+            python3 - << 'PYEOF'
+          import pathlib, re
+
+          template = pathlib.Path("docs/_template.html").read_text() if pathlib.Path("docs/_template.html").exists() else """<!DOCTYPE html>
+          <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>{title} — Infinity Discovery</title>
+          <link rel="stylesheet" href="../assets/style.css"></head>
+          <body><nav><a href="../">← Home</a></nav><main>{body}</main></body></html>"""
+
+          p = pathlib.Path("docs/runbook/index.html")
+          body = p.read_text()
+          title_match = re.search(r'<h1[^>]*>(.*?)</h1>', body)
+          title = title_match.group(1) if title_match else "Runbook"
+          p.write_text(template.format(title=title, body=body))
+          PYEOF
+          else
+            echo '<meta http-equiv="refresh" content="0; url=../index.html">' > docs/runbook/index.html
+          fi
+
+          # 2. Convert README.md to HTML for the main docs page (supplement only)
+          if command -v marked >/dev/null 2>&1 && [ -f README.md ]; then
+            marked README.md > /tmp/readme.html
+          fi
+
+          echo "Documentation build complete."
+          ls -la docs/
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/
+
+  # ---------------------------------------------------------------------------
+  # Deploy to GitHub Pages
+  # ---------------------------------------------------------------------------
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

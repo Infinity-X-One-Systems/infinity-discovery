@@ -6,9 +6,17 @@ on:
   pull_request:
     branches: [main, master]
 
+# ---------------------------------------------------------------------------
+# Runner selection:
+#   Default: GitHub-hosted ubuntu-latest
+#   Self-hosted: set repository variable USE_SELF_HOSTED_RUNNER=true
+#                and register a runner with label "infinity-discovery"
+#                using: .github/runner/register-runner.sh
+# ---------------------------------------------------------------------------
+
 jobs:
   lint-and-test-api:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.USE_SELF_HOSTED_RUNNER == 'true' && fromJSON('["self-hosted", "infinity-discovery"]') || 'ubuntu-latest' }}
     defaults:
       run:
         working-directory: discovery-system/api
@@ -24,7 +32,7 @@ jobs:
       - run: npm test
 
   lint-and-test-discovery:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.USE_SELF_HOSTED_RUNNER == 'true' && fromJSON('["self-hosted", "infinity-discovery"]') || 'ubuntu-latest' }}
     defaults:
       run:
         working-directory: discovery-system/discovery
@@ -54,7 +62,7 @@ jobs:
           VERTEX_PROJECT: ""
 
   lint-and-test-frontend:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.USE_SELF_HOSTED_RUNNER == 'true' && fromJSON('["self-hosted", "infinity-discovery"]') || 'ubuntu-latest' }}
     defaults:
       run:
         working-directory: discovery-system/frontend
@@ -70,7 +78,7 @@ jobs:
       - run: npm test
 
   docker-build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.USE_SELF_HOSTED_RUNNER == 'true' && fromJSON('["self-hosted", "infinity-discovery"]') || 'ubuntu-latest' }}
     needs: [lint-and-test-api, lint-and-test-discovery, lint-and-test-frontend]
     steps:
       - uses: actions/checkout@v4

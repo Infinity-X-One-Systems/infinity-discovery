@@ -1,0 +1,168 @@
+name: GitHub Projects — Board Automation
+
+# ---------------------------------------------------------------------------
+# Automatically manages the Infinity Discovery GitHub Project board:
+#
+#   • New Issue opened      → added to the project as "Todo"
+#   • New PR opened         → added to the project as "In Progress"
+#   • PR merged             → item moved to "Done"
+#   • Issue closed          → item moved to "Done"
+#
+# Configuration:
+#   Set the following in Repository Settings → Secrets and Variables → Variables:
+#     PROJECT_NUMBER  — the number shown in the project URL
+#                       (e.g. https://github.com/orgs/Infinity-X-One-Systems/projects/1 → "1")
+#     PROJECT_ORG     — organization slug (default: Infinity-X-One-Systems)
+#
+# Required secret:
+#     PROJECT_TOKEN   — PAT with `project` scope (or use GITHUB_TOKEN if it has project perms)
+# ---------------------------------------------------------------------------
+
+on:
+  issues:
+    types: [opened, closed, reopened]
+  pull_request:
+    types: [opened, closed, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  add-to-project:
+    name: Add item to project board
+    runs-on: ubuntu-latest
+    if: |
+      (github.event_name == 'issues' && github.event.action == 'opened') ||
+      (github.event_name == 'pull_request' && github.event.action == 'opened')
+    steps:
+      - name: Add issue/PR to project
+        uses: actions/add-to-project@v1.0.2
+        with:
+          project-url: https://github.com/orgs/${{ vars.PROJECT_ORG || 'Infinity-X-One-Systems' }}/projects/${{ vars.PROJECT_NUMBER || '1' }}
+          github-token: ${{ secrets.PROJECT_TOKEN || secrets.GITHUB_TOKEN }}
+          labeled: ""
+          label-operator: NOT
+
+  update-project-status:
+    name: Update project item status
+    runs-on: ubuntu-latest
+    if: |
+      (github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.merged == true) ||
+      (github.event_name == 'issues' && github.event.action == 'closed') ||
+      (github.event_name == 'issues' && github.event.action == 'reopened') ||
+      (github.event_name == 'pull_request' && github.event.action == 'reopened')
+    steps:
+      - name: Determine status
+        id: status
+        run: |
+          if [[ "${{ github.event.action }}" == "reopened" ]]; then
+            echo "status=Todo" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=Done" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Move item in project
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN || secrets.GITHUB_TOKEN }}
+          PROJECT_ORG: ${{ vars.PROJECT_ORG || 'Infinity-X-One-Systems' }}
+          PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER || '1' }}
+          TARGET_STATUS: ${{ steps.status.outputs.status }}
+          ITEM_NODE_ID: ${{ github.event.issue.node_id || github.event.pull_request.node_id }}
+        run: |
+          # Look up the project node ID
+          PROJECT_DATA=$(gh api graphql -f query='
+            query($org: String!, $number: Int!) {
+              organization(login: $org) {
+                projectV2(number: $number) {
+                  id
+                  fields(first: 20) {
+                    nodes {
+                      ... on ProjectV2SingleSelectField {
+                        id
+                        name
+                        options { id name }
+                      }
+                    }
+                  }
+                }
+              }
+            }' \
+            -F org="$PROJECT_ORG" \
+            -F number="$PROJECT_NUMBER" \
+            2>/dev/null || echo '{}')
+
+          PROJECT_ID=$(echo "$PROJECT_DATA" | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)
+          print(d.get('data',{}).get('organization',{}).get('projectV2',{}).get('id',''))
+          " 2>/dev/null || echo "")
+
+          if [ -z "$PROJECT_ID" ]; then
+            echo "::warning::Could not resolve project ID — check PROJECT_NUMBER and PROJECT_ORG variables"
+            exit 0
+          fi
+
+          # Find the Status field and option ID for TARGET_STATUS
+          STATUS_FIELD_ID=$(echo "$PROJECT_DATA" | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)
+          fields=d.get('data',{}).get('organization',{}).get('projectV2',{}).get('fields',{}).get('nodes',[])
+          for f in fields:
+            if f.get('name','').lower()=='status':
+              print(f.get('id',''))
+              break
+          " 2>/dev/null || echo "")
+
+          STATUS_OPTION_ID=$(echo "$PROJECT_DATA" | python3 -c "
+          import json,sys,os
+          target=os.environ.get('TARGET_STATUS','Todo')
+          d=json.load(sys.stdin)
+          fields=d.get('data',{}).get('organization',{}).get('projectV2',{}).get('fields',{}).get('nodes',[])
+          for f in fields:
+            if f.get('name','').lower()=='status':
+              for opt in f.get('options',[]):
+                if opt.get('name','').lower()==target.lower():
+                  print(opt.get('id',''))
+                  break
+          " 2>/dev/null || echo "")
+
+          if [ -z "$STATUS_FIELD_ID" ] || [ -z "$STATUS_OPTION_ID" ]; then
+            echo "::notice::Status field or option not found in project — skipping update"
+            exit 0
+          fi
+
+          # Find the project item ID for this issue/PR
+          ITEM_ID=$(gh api graphql -f query='
+            query($project: ID!, $item: ID!) {
+              node(id: $project) {
+                ... on ProjectV2 {
+                  items(first: 1, filter: {contentId: {eq: $item}}) {
+                    nodes { id }
+                  }
+                }
+              }
+            }' \
+            -F project="$PROJECT_ID" \
+            -F item="$ITEM_NODE_ID" \
+            --jq '.data.node.items.nodes[0].id' 2>/dev/null || echo "")
+
+          if [ -z "$ITEM_ID" ]; then
+            echo "::notice::Item not found in project — may not have been added yet"
+            exit 0
+          fi
+
+          # Update the status field
+          gh api graphql -f query='
+            mutation($project: ID!, $item: ID!, $field: ID!, $option: String!) {
+              updateProjectV2ItemFieldValue(input: {
+                projectId: $project
+                itemId: $item
+                fieldId: $field
+                value: { singleSelectOptionId: $option }
+              }) { projectV2Item { id } }
+            }' \
+            -F project="$PROJECT_ID" \
+            -F item="$ITEM_ID" \
+            -F field="$STATUS_FIELD_ID" \
+            -F option="$STATUS_OPTION_ID" \
+            2>/dev/null && echo "✅ Project item status updated to: $TARGET_STATUS" || echo "::warning::Failed to update project item status"
