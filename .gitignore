@@ -206,18 +206,18 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 # Node
-celebrity-ai/api/node_modules/
-celebrity-ai/frontend/node_modules/
-celebrity-ai/frontend/.next/
-celebrity-ai/api/dist/
+discovery-system/api/node_modules/
+discovery-system/frontend/node_modules/
+discovery-system/frontend/.next/
+discovery-system/api/dist/
 
 # Python
-celebrity-ai/discovery/__pycache__/
-celebrity-ai/discovery/.pytest_cache/
-celebrity-ai/discovery/*.egg-info/
+discovery-system/discovery/__pycache__/
+discovery-system/discovery/.pytest_cache/
+discovery-system/discovery/*.egg-info/
 
 # Environment
-celebrity-ai/.env
+discovery-system/.env
 
 # Discovery outputs
 discovery/

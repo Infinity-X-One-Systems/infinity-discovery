@@ -60,7 +60,7 @@ An AI-powered, multi-agent platform that performs deep-web discovery, semantic a
 
 ```bash
 git clone https://github.com/your-org/infinity-discovery.git
-cd infinity-discovery/celebrity-ai
+cd infinity-discovery/discovery-system
 cp .env.example .env
 # Edit .env — at minimum set OPENAI_API_KEY or ANTHROPIC_API_KEY
 ```
@@ -427,7 +427,7 @@ All configuration is driven by environment variables. Copy `.env.example` to `.e
 ### API (Node.js)
 
 ```bash
-cd celebrity-ai/api
+cd discovery-system/api
 npm install
 cp ../.env.example .env
 npm run dev       # nodemon hot-reload on :3000
@@ -436,7 +436,7 @@ npm run dev       # nodemon hot-reload on :3000
 ### Discovery (Python)
 
 ```bash
-cd celebrity-ai/discovery
+cd discovery-system/discovery
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
@@ -447,7 +447,7 @@ python main.py --query "test query" --dry-run
 ### Frontend (Next.js)
 
 ```bash
-cd celebrity-ai/frontend
+cd discovery-system/frontend
 npm install
 cp ../.env.example .env.local
 npm run dev       # Next.js dev server on :3001
@@ -460,21 +460,21 @@ npm run dev       # Next.js dev server on :3001
 ### API tests
 
 ```bash
-cd celebrity-ai/api
+cd discovery-system/api
 npm test
 ```
 
 ### Discovery tests
 
 ```bash
-cd celebrity-ai/discovery
+cd discovery-system/discovery
 python -m pytest tests/ -v --tb=short
 ```
 
 ### Frontend tests
 
 ```bash
-cd celebrity-ai/frontend
+cd discovery-system/frontend
 npm test
 ```
 

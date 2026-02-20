@@ -11,14 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: celebrity-ai/api
+        working-directory: discovery-system/api
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
           cache: "npm"
-          cache-dependency-path: celebrity-ai/api/package-lock.json
+          cache-dependency-path: discovery-system/api/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm test
@@ -27,14 +27,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: celebrity-ai/discovery
+        working-directory: discovery-system/discovery
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: "pip"
-          cache-dependency-path: celebrity-ai/discovery/requirements.txt
+          cache-dependency-path: discovery-system/discovery/requirements.txt
       - run: pip install pytest pytest-asyncio pytest-cov
       - run: pip install pydantic pydantic-settings structlog tenacity python-dotenv jinja2 beautifulsoup4 lxml
       - name: Run tests
@@ -47,14 +47,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: celebrity-ai/frontend
+        working-directory: discovery-system/frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
           cache: "npm"
-          cache-dependency-path: celebrity-ai/frontend/package-lock.json
+          cache-dependency-path: discovery-system/frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm test
@@ -65,8 +65,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build API Docker image
-        run: docker build -t shadow-headless-api:ci celebrity-ai/api
+        run: docker build -t shadow-headless-api:ci discovery-system/api
       - name: Build Discovery Docker image
-        run: docker build -t discovery-system:ci celebrity-ai/discovery
+        run: docker build -t discovery-system:ci discovery-system/discovery
       - name: Build Frontend Docker image
-        run: docker build -t discovery-portal:ci celebrity-ai/frontend
+        run: docker build -t discovery-portal:ci discovery-system/frontend

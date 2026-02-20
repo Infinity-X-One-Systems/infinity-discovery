@@ -27,25 +27,25 @@ const MOCK_STATS = [
 const MOCK_RECENT: Report[] = [
   {
     id: '1',
-    query: 'Elon Musk financial activities 2024',
+    query: 'Climate change mitigation technologies 2024',
     status: 'completed',
-    riskScore: 72,
-    entityCount: 42,
+    riskScore: 28,
+    entityCount: 64,
     createdAt: new Date(Date.now() - 3600000).toISOString(),
-    summary: 'High-risk financial exposure detected across 3 shell companies.',
+    summary: 'Multiple emerging technologies identified with high adoption likelihood.',
   },
   {
     id: '2',
-    query: 'OpenAI board governance structure',
+    query: 'Global supply chain disruption risk assessment',
     status: 'completed',
-    riskScore: 38,
-    entityCount: 18,
+    riskScore: 61,
+    entityCount: 37,
     createdAt: new Date(Date.now() - 7200000).toISOString(),
-    summary: 'Moderate governance risk. Recent board composition changes noted.',
+    summary: 'Elevated risk in semiconductor and rare-earth supply chains.',
   },
   {
     id: '3',
-    query: 'Sam Altman investment portfolio',
+    query: 'Quantum computing patent landscape analysis',
     status: 'running',
     riskScore: 0,
     entityCount: 0,
@@ -89,7 +89,7 @@ export default function DashboardPage() {
           placeholder="Enter subject, company, event, or topic to investigate..."
         />
         <div className="flex gap-2 mt-3">
-          {['Elon Musk', 'OpenAI', 'SpaceX funding', 'SBF trial'].map((s) => (
+          {['Climate tech', 'Supply chain risk', 'Quantum computing', 'Gene therapy'].map((s) => (
             <button
               key={s}
               onClick={() => setSearchValue(s)}
@@ -166,9 +166,9 @@ export default function DashboardPage() {
             </h2>
             <div className="space-y-3">
               {[
-                { msg: 'High risk score on Musk entity cluster', level: 'high' },
-                { msg: 'TAP Protocol threshold exceeded', level: 'medium' },
-                { msg: 'New connection: FTX → Sequoia Capital', level: 'info' },
+                { msg: 'High entity density in quantum computing cluster', level: 'high' },
+                { msg: 'TAP Protocol threshold exceeded on risk score', level: 'medium' },
+                { msg: 'New relationship: WHO → mRNA vaccine patents', level: 'info' },
               ].map((alert, i) => (
                 <div
                   key={i}
