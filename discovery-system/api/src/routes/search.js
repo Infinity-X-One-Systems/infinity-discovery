@@ -91,7 +91,7 @@ router.post('/', validate(schema), async (req, res) => {
     logger.info({ msg: 'Search complete', requestId, engine, resultCount: results.length });
     return res.json({ requestId, engine, query, results: results.slice(0, options.numResults) });
   } finally {
-    if (page) await browserPool.release(page);
+    if (page) {await browserPool.release(page);}
   }
 });
 

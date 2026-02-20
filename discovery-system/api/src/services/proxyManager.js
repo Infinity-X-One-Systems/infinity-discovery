@@ -21,7 +21,7 @@ class ProxyManager {
    * @returns {string|null}
    */
   next() {
-    if (this._proxies.length === 0) return null;
+    if (this._proxies.length === 0) {return null;}
 
     const now = Date.now();
     const candidates = this._proxies.filter((p) => {
@@ -44,7 +44,7 @@ class ProxyManager {
    * @param {string} proxyUrl
    */
   markFailed(proxyUrl) {
-    if (!proxyUrl) return;
+    if (!proxyUrl) {return;}
     const until = Date.now() + config.proxy.blacklistTtlSecs * 1_000;
     this._blacklist.set(proxyUrl, until);
     logger.warn({ msg: 'Proxy blacklisted', proxy: proxyUrl, until: new Date(until).toISOString() });

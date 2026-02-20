@@ -15,10 +15,10 @@ function parseRobotsTxt(text) {
 
   for (const rawLine of text.split('\n')) {
     const line = rawLine.split('#')[0].trim();
-    if (!line) continue;
+    if (!line) {continue;}
 
     const sep = line.indexOf(':');
-    if (sep === -1) continue;
+    if (sep === -1) {continue;}
 
     const field = line.slice(0, sep).trim().toLowerCase();
     const value = line.slice(sep + 1).trim();
@@ -27,7 +27,7 @@ function parseRobotsTxt(text) {
       currentAgents = [value.toLowerCase()];
     } else if (field === 'disallow' && value) {
       for (const agent of currentAgents) {
-        if (!rules.has(agent)) rules.set(agent, new Set());
+        if (!rules.has(agent)) {rules.set(agent, new Set());}
         rules.get(agent).add(value);
       }
     }
@@ -48,10 +48,10 @@ function isAllowedByRules(rules, userAgent, pathname) {
 
   for (const agent of agents) {
     const disallowed = rules.get(agent);
-    if (!disallowed) continue;
+    if (!disallowed) {continue;}
 
     for (const prefix of disallowed) {
-      if (pathname.startsWith(prefix)) return false;
+      if (pathname.startsWith(prefix)) {return false;}
     }
   }
 
@@ -78,7 +78,7 @@ class RobotsChecker {
    */
   async _getRules(origin) {
     const cached = this._cache.get(origin);
-    if (cached && Date.now() < cached.expiresAt) return cached.rules;
+    if (cached && Date.now() < cached.expiresAt) {return cached.rules;}
 
     const robotsUrl = `${origin}/robots.txt`;
     try {
@@ -110,7 +110,7 @@ class RobotsChecker {
    */
   async isAllowed(url, opts = {}) {
     const respectRobots = opts.respectRobots ?? config.robots.respectRobots;
-    if (!respectRobots) return true;
+    if (!respectRobots) {return true;}
 
     let parsed;
     try {
