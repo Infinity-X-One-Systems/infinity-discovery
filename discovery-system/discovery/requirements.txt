@@ -37,7 +37,7 @@ numpy==1.26.4
 pandas==2.2.0
 
 # Prediction / Simulation
-prophet==1.1.5
+prophet==1.3.0
 statsmodels==0.14.1
 scipy==1.12.0
 
