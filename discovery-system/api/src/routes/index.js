@@ -15,6 +15,7 @@ const indexRouter = require('./index_route');
 const seedRouter = require('./seed');
 const adminRouter = require('./admin');
 const schedulerRouter = require('./scheduler');
+const toolsRouter = require('./tools');
 
 const router = Router();
 
@@ -32,5 +33,6 @@ router.use('/index', indexRouter);
 router.use('/seeds', seedRouter);
 router.use('/admin', adminRouter);
 router.use('/scheduler', schedulerRouter);
+router.use('/tools', toolsRouter);
 
 module.exports = router;

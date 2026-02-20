@@ -1,0 +1,213 @@
+name: Enterprise Bi-Directional Sync
+
+# ---------------------------------------------------------------------------
+# Syncs the infinity-discovery repo bi-directionally with:
+#   1. All repos in the Infinity-X-One-Systems GitHub organization
+#   2. VS Code workspace mirror at C:\AI\SINGULARITY_PRIME (via Cloudflare)
+#
+# Triggers:
+#   - Push to main / master
+#   - Manual workflow dispatch
+#   - Daily schedule (02:00 UTC)
+# ---------------------------------------------------------------------------
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      direction:
+        description: "Sync direction"
+        required: false
+        default: "push"
+        type: choice
+        options:
+          - push
+          - pull
+          - both
+      target_repo:
+        description: "Specific repo slug to sync (leave blank for all)"
+        required: false
+        default: ""
+  schedule:
+    - cron: "0 2 * * *"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Discover all repos in the org for sync
+  # ---------------------------------------------------------------------------
+  list-org-repos:
+    runs-on: ubuntu-latest
+    outputs:
+      repos: ${{ steps.list.outputs.repos }}
+    steps:
+      - name: List org repositories
+        id: list
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+          TARGET_REPO: ${{ github.event.inputs.target_repo || '' }}
+        run: |
+          if [ -n "$TARGET_REPO" ]; then
+            # Single repo mode
+            echo "repos=[\"$TARGET_REPO\"]" >> "$GITHUB_OUTPUT"
+          else
+            # All repos in org (excluding current repo to avoid self-sync)
+            CURRENT="${{ github.repository }}"
+            REPOS=$(gh api \
+              --paginate \
+              "/orgs/Infinity-X-One-Systems/repos?per_page=100&type=all" \
+              --jq "[.[].full_name | select(. != \"$CURRENT\")]" 2>/dev/null || echo "[]")
+            echo "repos=$REPOS" >> "$GITHUB_OUTPUT"
+          fi
+
+  # ---------------------------------------------------------------------------
+  # Push: mirror discovery-system changes to related org repos
+  # ---------------------------------------------------------------------------
+  push-to-org-repos:
+    runs-on: ubuntu-latest
+    needs: list-org-repos
+    if: |
+      github.event.inputs.direction != 'pull' &&
+      fromJson(needs.list-org-repos.outputs.repos)[0] != null
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        repo: ${{ fromJson(needs.list-org-repos.outputs.repos) }}
+    steps:
+      - name: Checkout infinity-discovery
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Configure git identity
+        run: |
+          git config user.name  "Infinity Discovery Sync Bot"
+          git config user.email "sync-bot@infinity-x-one-systems.github.io"
+
+      - name: Push shared assets to ${{ matrix.repo }}
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+          TARGET: ${{ matrix.repo }}
+        run: |
+          # Clone the target repo
+          REPO_DIR=$(mktemp -d)
+          gh repo clone "$TARGET" "$REPO_DIR" -- --depth 1 2>/dev/null || {
+            echo "::warning::Could not clone $TARGET — skipping"
+            exit 0
+          }
+
+          cd "$REPO_DIR"
+          git config user.name  "Infinity Discovery Sync Bot"
+          git config user.email "sync-bot@infinity-x-one-systems.github.io"
+
+          CHANGED=false
+
+          # Sync the Copilot instructions to every org repo
+          mkdir -p .github
+          SRC="${{ github.workspace }}/.github/copilot-instructions.md"
+          if [ -f "$SRC" ]; then
+            if ! diff -q "$SRC" ".github/copilot-instructions.md" >/dev/null 2>&1; then
+              cp "$SRC" ".github/copilot-instructions.md"
+              CHANGED=true
+            fi
+          fi
+
+          # Sync shared workflow templates
+          SRC_WF="${{ github.workspace }}/.github/workflows"
+          mkdir -p ".github/workflows"
+          for f in sync.yml; do
+            if [ -f "$SRC_WF/$f" ]; then
+              if ! diff -q "$SRC_WF/$f" ".github/workflows/$f" >/dev/null 2>&1; then
+                cp "$SRC_WF/$f" ".github/workflows/$f"
+                CHANGED=true
+              fi
+            fi
+          done
+
+          if [ "$CHANGED" = "true" ]; then
+            git add .github/
+            if git diff --cached --quiet; then
+              echo "Nothing staged to commit for $TARGET"
+            else
+              git commit -m "chore: sync from infinity-discovery [skip ci]"
+              git push origin HEAD 2>/dev/null || echo "::warning::Push to $TARGET failed (may lack write access)"
+            fi
+          else
+            echo "No changes to sync to $TARGET"
+          fi
+
+  # ---------------------------------------------------------------------------
+  # Pull: fetch updates FROM infinity-orchestrator into this repo
+  # ---------------------------------------------------------------------------
+  pull-from-orchestrator:
+    runs-on: ubuntu-latest
+    if: github.event.inputs.direction == 'pull' || github.event.inputs.direction == 'both' || github.event_name == 'schedule'
+    steps:
+      - name: Checkout infinity-discovery
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Configure git identity
+        run: |
+          git config user.name  "Infinity Discovery Sync Bot"
+          git config user.email "sync-bot@infinity-x-one-systems.github.io"
+
+      - name: Pull from infinity-orchestrator
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          ORCH_REPO="Infinity-X-One-Systems/infinity-orchestrator"
+
+          # Attempt to clone orchestrator
+          ORCH_DIR=$(mktemp -d)
+          if ! gh repo clone "$ORCH_REPO" "$ORCH_DIR" -- --depth 1 2>/dev/null; then
+            echo "::warning::Could not access $ORCH_REPO — skipping pull"
+            exit 0
+          fi
+
+          CHANGED=false
+
+          # Pull orchestrator's shared config / schema into docs/
+          mkdir -p docs/orchestrator
+          for f in README.md openapi.yml schema.json; do
+            if [ -f "$ORCH_DIR/$f" ]; then
+              if ! diff -q "$ORCH_DIR/$f" "docs/orchestrator/$f" >/dev/null 2>&1; then
+                cp "$ORCH_DIR/$f" "docs/orchestrator/$f"
+                CHANGED=true
+              fi
+            fi
+          done
+
+          if [ "$CHANGED" = "true" ]; then
+            git add docs/orchestrator/
+            if git diff --cached --quiet; then
+              echo "Nothing staged to commit from orchestrator"
+            else
+              git commit -m "chore: sync from infinity-orchestrator [skip ci]"
+              git push origin HEAD
+            fi
+          else
+            echo "No changes from orchestrator"
+          fi
+
+  # ---------------------------------------------------------------------------
+  # Notify sync completion
+  # ---------------------------------------------------------------------------
+  notify:
+    runs-on: ubuntu-latest
+    needs: [push-to-org-repos, pull-from-orchestrator]
+    if: always()
+    steps:
+      - name: Sync summary
+        run: |
+          echo "## Sync Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Trigger:** ${{ github.event_name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Branch:** ${{ github.ref_name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Direction:** ${{ github.event.inputs.direction || 'push (default)' }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Time:** $(date -u '+%Y-%m-%d %H:%M UTC')" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "> To manually trigger: \`gh workflow run sync.yml --ref main\`" >> "$GITHUB_STEP_SUMMARY"

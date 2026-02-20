@@ -32,6 +32,8 @@ const config = {
     selector: parseInt(process.env.TIMEOUT_SELECTOR, 10) || 10_000,
     /** Idle network wait timeout (ms) */
     networkIdle: parseInt(process.env.TIMEOUT_NETWORK_IDLE, 10) || 5_000,
+    /** Timeout for calls to discovery / runbook service (ms) */
+    discovery: parseInt(process.env.TIMEOUT_DISCOVERY, 10) || 120_000,
   },
 
   browser: {
@@ -86,6 +88,12 @@ const config = {
   adminToken: process.env.ADMIN_TOKEN || '',
 
   discoveryUrl: process.env.DISCOVERY_URL || 'http://discovery:8000',
+
+  /** URL for the runbook FastAPI service (port 8001) */
+  runbookUrl: process.env.RUNBOOK_URL || 'http://runbook:8001',
+
+  /** Internal base URL for self-dispatch (tools → other local routes) */
+  internalBaseUrl: process.env.INTERNAL_BASE_URL || '',
 
   scheduler: {
     defaultIntervalMinutes: 60,

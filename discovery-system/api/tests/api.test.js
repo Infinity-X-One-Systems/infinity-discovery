@@ -668,3 +668,124 @@ describe('POST /api/v1/admin/runbook/trigger', () => {
     expect(res.status).toBe(503);
   });
 });
+
+// ---------------------------------------------------------------------------
+// GET /api/v1/tools — manifest
+// ---------------------------------------------------------------------------
+describe('GET /api/v1/tools', () => {
+  it('returns tool manifest with tools array', async () => {
+    const res = await request(app).get('/api/v1/tools');
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body.tools)).toBe(true);
+    expect(res.body.tools.length).toBeGreaterThan(0);
+    expect(res.body.count).toBe(res.body.tools.length);
+  });
+
+  it('includes all expected tools', async () => {
+    const res = await request(app).get('/api/v1/tools');
+    const names = res.body.tools.map((t) => t.name);
+    const expected = [
+      'browser_search', 'browser_crawl', 'browser_snapshot',
+      'browser_screenshot', 'browser_pdf', 'browser_extract',
+      'browser_render', 'browser_retrieve', 'browser_validate',
+      'browser_metadata', 'seed_add', 'seed_list', 'seed_update',
+      'seed_delete', 'run_agent', 'trigger_runbook', 'get_system_status',
+      'schedule_job', 'council_analyze',
+    ];
+    expected.forEach((name) => expect(names).toContain(name));
+  });
+
+  it('each tool has name, description, and parameters', async () => {
+    const res = await request(app).get('/api/v1/tools');
+    for (const tool of res.body.tools) {
+      expect(typeof tool.name).toBe('string');
+      expect(typeof tool.description).toBe('string');
+      expect(tool.parameters).toBeDefined();
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// GET /api/v1/tools/openapi.json
+// ---------------------------------------------------------------------------
+describe('GET /api/v1/tools/openapi.json', () => {
+  it('returns a valid OpenAPI 3.1 spec', async () => {
+    const res = await request(app).get('/api/v1/tools/openapi.json');
+    expect(res.status).toBe(200);
+    expect(res.body.openapi).toBe('3.1.0');
+    expect(res.body.info).toBeDefined();
+    expect(res.body.paths).toBeDefined();
+    expect(res.body.paths['/api/v1/tools']).toBeDefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /api/v1/tools — unknown tool
+// ---------------------------------------------------------------------------
+describe('POST /api/v1/tools — unknown tool', () => {
+  it('returns 400 for unknown tool name', async () => {
+    const res = await post('/api/v1/tools', { tool: 'nonexistent_tool' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/unknown tool/i);
+    expect(Array.isArray(res.body.available_tools)).toBe(true);
+  });
+
+  it('returns 400 for missing tool field', async () => {
+    const res = await post('/api/v1/tools', { input: {} });
+    expect(res.status).toBe(400);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /api/v1/tools — seed tools (use mocked seedStore)
+// ---------------------------------------------------------------------------
+describe('POST /api/v1/tools — seed_add', () => {
+  it('adds a seed entry via tools interface', async () => {
+    const res = await post('/api/v1/tools', {
+      tool: 'seed_add',
+      input: { type: 'keyword', value: 'quantum computing', tags: ['tech'], priority: 8 },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.tool).toBe('seed_add');
+    expect(res.body.output).toBeDefined();
+    expect(res.body.metadata.duration_ms).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('POST /api/v1/tools — seed_list', () => {
+  it('lists seeds via tools interface', async () => {
+    const res = await post('/api/v1/tools', { tool: 'seed_list', input: {} });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.tool).toBe('seed_list');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /api/v1/tools — get_system_status
+// ---------------------------------------------------------------------------
+describe('POST /api/v1/tools — get_system_status', () => {
+  it('returns system status', async () => {
+    const res = await post('/api/v1/tools', { tool: 'get_system_status', input: {} });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.output.service).toBe('shadow-headless-api');
+    expect(res.body.output.browserPool).toBeDefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /api/v1/tools — schedule_job
+// ---------------------------------------------------------------------------
+describe('POST /api/v1/tools — schedule_job', () => {
+  it('creates a scheduled job', async () => {
+    const res = await post('/api/v1/tools', {
+      tool: 'schedule_job',
+      input: { name: 'test-job', type: 'interval', intervalMinutes: 60 },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.output).toBeDefined();
+  });
+});
