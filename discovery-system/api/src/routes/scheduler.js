@@ -97,7 +97,7 @@ router.get('/jobs', (_req, res) => {
  */
 router.get('/jobs/:id', (req, res) => {
   const job = schedulerService.getJob(req.params.id);
-  if (!job) return res.status(404).json({ error: 'Job not found', id: req.params.id });
+  if (!job) {return res.status(404).json({ error: 'Job not found', id: req.params.id });}
   return res.json(job);
 });
 
@@ -136,10 +136,10 @@ router.post('/jobs', validate(jobSchema), (req, res) => {
  * Remove a scheduled job. Requires X-Admin-Token.
  */
 router.delete('/jobs/:id', (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!requireAdmin(req, res)) {return;}
 
   const removed = schedulerService.removeJob(req.params.id);
-  if (!removed) return res.status(404).json({ error: 'Job not found', id: req.params.id });
+  if (!removed) {return res.status(404).json({ error: 'Job not found', id: req.params.id });}
   return res.json({ deleted: true, id: req.params.id });
 });
 
@@ -152,10 +152,10 @@ router.delete('/jobs/:id', (req, res) => {
  * Pause a scheduled job. Requires X-Admin-Token.
  */
 router.put('/jobs/:id/pause', (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!requireAdmin(req, res)) {return;}
 
   const job = schedulerService.pauseJob(req.params.id);
-  if (!job) return res.status(404).json({ error: 'Job not found or already stopped', id: req.params.id });
+  if (!job) {return res.status(404).json({ error: 'Job not found or already stopped', id: req.params.id });}
   return res.json(job.toJSON ? job.toJSON() : job);
 });
 
@@ -168,10 +168,10 @@ router.put('/jobs/:id/pause', (req, res) => {
  * Resume a paused scheduled job. Requires X-Admin-Token.
  */
 router.put('/jobs/:id/resume', (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!requireAdmin(req, res)) {return;}
 
   const job = schedulerService.resumeJob(req.params.id);
-  if (!job) return res.status(404).json({ error: 'Job not found or not paused', id: req.params.id });
+  if (!job) {return res.status(404).json({ error: 'Job not found or not paused', id: req.params.id });}
   return res.json(job.toJSON ? job.toJSON() : job);
 });
 
@@ -185,7 +185,7 @@ router.put('/jobs/:id/resume', (req, res) => {
  * Query params: calendarId (required)
  */
 router.get('/calendar/sync', async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!requireAdmin(req, res)) {return;}
 
   const { calendarId } = req.query;
   if (!calendarId) {

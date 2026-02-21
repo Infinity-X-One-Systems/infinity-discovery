@@ -76,10 +76,10 @@ router.get('/stats', async (_req, res) => {
 router.get('/', async (req, res) => {
   const { type, enabled, tags, search, page = 1, limit = 50 } = req.query;
   const filters = {};
-  if (type) filters.type = type;
-  if (enabled !== undefined) filters.enabled = enabled === 'true';
-  if (tags) filters.tags = Array.isArray(tags) ? tags : [tags];
-  if (search) filters.search = search;
+  if (type) {filters.type = type;}
+  if (enabled !== undefined) {filters.enabled = enabled === 'true';}
+  if (tags) {filters.tags = Array.isArray(tags) ? tags : [tags];}
+  if (search) {filters.search = search;}
 
   let entries = await seedStore.list(filters);
 
@@ -148,7 +148,7 @@ router.delete('/bulk', validate(bulkDeleteSchema), async (req, res) => {
  */
 router.get('/:id', async (req, res) => {
   const entry = await seedStore.get(req.params.id);
-  if (!entry) return res.status(404).json({ error: 'Seed not found', id: req.params.id });
+  if (!entry) {return res.status(404).json({ error: 'Seed not found', id: req.params.id });}
   return res.json(entry);
 });
 
@@ -162,7 +162,7 @@ router.get('/:id', async (req, res) => {
  */
 router.put('/:id', validate(updateSchema), async (req, res) => {
   const updated = await seedStore.update(req.params.id, req.body);
-  if (!updated) return res.status(404).json({ error: 'Seed not found', id: req.params.id });
+  if (!updated) {return res.status(404).json({ error: 'Seed not found', id: req.params.id });}
   logger.info({ msg: 'PUT /seeds/:id — seed updated', id: req.params.id });
   return res.json(updated);
 });
@@ -177,7 +177,7 @@ router.put('/:id', validate(updateSchema), async (req, res) => {
  */
 router.delete('/:id', async (req, res) => {
   const removed = await seedStore.remove(req.params.id);
-  if (!removed) return res.status(404).json({ error: 'Seed not found', id: req.params.id });
+  if (!removed) {return res.status(404).json({ error: 'Seed not found', id: req.params.id });}
   logger.info({ msg: 'DELETE /seeds/:id — seed removed', id: req.params.id });
   return res.json({ deleted: true, id: req.params.id });
 });

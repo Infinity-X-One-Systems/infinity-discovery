@@ -76,7 +76,7 @@ router.post('/', validate(schema), async (req, res) => {
         const meta = {};
         document.querySelectorAll('meta').forEach((m) => {
           const key = m.name || m.property || m.httpEquiv;
-          if (key) meta[key] = m.content;
+          if (key) {meta[key] = m.content;}
         });
         return {
           title: document.title,
@@ -98,7 +98,7 @@ router.post('/', validate(schema), async (req, res) => {
     logger.info({ msg: 'Extract complete', requestId });
     return res.json({ requestId, url, data });
   } finally {
-    if (page) await browserPool.release(page);
+    if (page) {await browserPool.release(page);}
   }
 });
 

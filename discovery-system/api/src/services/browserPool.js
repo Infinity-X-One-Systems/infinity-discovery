@@ -32,7 +32,7 @@ class BrowserPool {
    * Safe to call multiple times — subsequent calls are no-ops.
    */
   async init() {
-    if (this._initialised) return;
+    if (this._initialised) {return;}
     this._initialised = true;
 
     logger.info({ msg: 'Initialising browser pool', size: config.browser.poolSize });
@@ -67,8 +67,8 @@ class BrowserPool {
    * @returns {Promise<{ page: import('playwright').Page, entry: PoolEntry, proxyUsed: string|null }>}
    */
   async acquire(opts = {}) {
-    if (this._closing) throw new Error('Browser pool is shutting down');
-    if (!this._initialised) await this.init();
+    if (this._closing) {throw new Error('Browser pool is shutting down');}
+    if (!this._initialised) {await this.init();}
 
     const entry = this._leastLoaded();
     const userAgent = opts.userAgent || config.browser.userAgent;
@@ -136,7 +136,7 @@ class BrowserPool {
 
     // Replace failed browser automatically
     browser.on('disconnected', () => {
-      if (this._closing) return;
+      if (this._closing) {return;}
       logger.warn('Browser disconnected — replacing instance');
       this._pool = this._pool.filter((e) => e.browser !== browser);
       this._launchBrowser().catch((err) =>

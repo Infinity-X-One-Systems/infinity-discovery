@@ -56,7 +56,7 @@ router.post('/', validate(schema), async (req, res) => {
     logger.info({ msg: 'Retrieve complete', requestId, status, bytes: html.length });
     return res.json({ requestId, url, status, headers: responseHeaders, html });
   } finally {
-    if (page) await browserPool.release(page);
+    if (page) {await browserPool.release(page);}
   }
 });
 

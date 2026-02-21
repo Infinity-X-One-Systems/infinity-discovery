@@ -69,7 +69,7 @@ class SchedulerJob {
 function msUntilNextCron(expression) {
   try {
     const parts = expression.trim().split(/\s+/);
-    if (parts.length < 5) return null;
+    if (parts.length < 5) {return null;}
     const [minField, hourField] = parts;
 
     const now = new Date();
@@ -84,7 +84,7 @@ function msUntilNextCron(expression) {
       const h = candidate.getHours();
       const minOk = minField === '*' || parseInt(minField, 10) === m;
       const hourOk = hourField === '*' || parseInt(hourField, 10) === h;
-      if (minOk && hourOk) return candidate - now;
+      if (minOk && hourOk) {return candidate - now;}
       candidate.setMinutes(candidate.getMinutes() + 1);
     }
     return null;
@@ -109,7 +109,7 @@ class SchedulerService {
    * @returns {void}
    */
   init() {
-    if (this._initialised) return;
+    if (this._initialised) {return;}
     this._initialised = true;
     logger.info({ msg: 'SchedulerService initialised' });
   }
@@ -177,7 +177,7 @@ class SchedulerService {
    */
   pauseJob(id) {
     const job = this._jobs.get(id);
-    if (!job || job.status === 'stopped') return null;
+    if (!job || job.status === 'stopped') {return null;}
     this._clearTimer(job);
     job.status = 'paused';
     job.nextRun = null;
@@ -192,7 +192,7 @@ class SchedulerService {
    */
   resumeJob(id) {
     const job = this._jobs.get(id);
-    if (!job || job.status !== 'paused') return null;
+    if (!job || job.status !== 'paused') {return null;}
     job.status = 'active';
 
     if (job.type === 'interval') {
@@ -215,7 +215,7 @@ class SchedulerService {
    */
   removeJob(id) {
     const job = this._jobs.get(id);
-    if (!job) return false;
+    if (!job) {return false;}
     this._clearTimer(job);
     job.status = 'stopped';
     this._jobs.delete(id);
@@ -277,7 +277,7 @@ class SchedulerService {
 
       for (const event of events) {
         const startMs = new Date(event.start.dateTime) - now;
-        if (startMs <= 0) continue;
+        if (startMs <= 0) {continue;}
 
         const job = new SchedulerJob({
           name: event.summary || `calendar-event-${event.id}`,
@@ -348,7 +348,7 @@ class SchedulerService {
    * @param {SchedulerJob} job
    */
   _runJob(job) {
-    if (job.status !== 'active') return;
+    if (job.status !== 'active') {return;}
     job.lastRun = new Date().toISOString();
     job.runCount += 1;
     logger.info({ msg: 'Running scheduled job', id: job.id, name: job.name, runCount: job.runCount });
@@ -365,7 +365,7 @@ class SchedulerService {
    */
   _scheduleCronJob(job) {
     const delay = msUntilNextCron(job.config.cronExpression);
-    if (delay == null) {
+    if (delay === null || delay === undefined) {
       logger.warn({ msg: 'Could not parse cron expression', expression: job.config.cronExpression });
       return;
     }
@@ -385,7 +385,7 @@ class SchedulerService {
    * @param {SchedulerJob} job
    */
   _clearTimer(job) {
-    if (job._timer != null) {
+    if (job._timer !== null && job._timer !== undefined) {
       if (job._timerType === 'interval') {
         clearInterval(job._timer);
       } else {

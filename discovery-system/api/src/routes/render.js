@@ -49,7 +49,7 @@ router.post('/', validate(schema), async (req, res) => {
     logger.info({ msg: 'Render complete', requestId, bytes: html.length });
     return res.json({ requestId, url, html });
   } finally {
-    if (page) await browserPool.release(page);
+    if (page) {await browserPool.release(page);}
   }
 });
 

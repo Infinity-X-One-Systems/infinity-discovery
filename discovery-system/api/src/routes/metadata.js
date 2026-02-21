@@ -80,7 +80,7 @@ router.post('/', validate(schema), async (req, res) => {
     logger.info({ msg: 'Metadata complete', requestId });
     return res.json({ requestId, url, metadata });
   } finally {
-    if (page) await browserPool.release(page);
+    if (page) {await browserPool.release(page);}
   }
 });
 

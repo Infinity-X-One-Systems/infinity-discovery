@@ -52,7 +52,7 @@ router.post('/', validate(schema), async (req, res) => {
     logger.info({ msg: 'PDF complete', requestId, bytes: buffer.length });
     return res.json({ requestId, url, encoding: 'base64', data: base64 });
   } finally {
-    if (page) await browserPool.release(page);
+    if (page) {await browserPool.release(page);}
   }
 });
 

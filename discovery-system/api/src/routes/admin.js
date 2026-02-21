@@ -147,10 +147,10 @@ router.get('/status', async (_req, res) => {
 router.get('/seeds', async (req, res) => {
   const { type, enabled, tags, search } = req.query;
   const filters = {};
-  if (type) filters.type = type;
-  if (enabled !== undefined) filters.enabled = enabled === 'true';
-  if (tags) filters.tags = Array.isArray(tags) ? tags : [tags];
-  if (search) filters.search = search;
+  if (type) {filters.type = type;}
+  if (enabled !== undefined) {filters.enabled = enabled === 'true';}
+  if (tags) {filters.tags = Array.isArray(tags) ? tags : [tags];}
+  if (search) {filters.search = search;}
 
   const entries = await seedStore.list(filters);
   return res.json({ total: entries.length, entries });
@@ -172,7 +172,7 @@ router.post('/seeds', validate(seedSchema), async (req, res) => {
  */
 router.put('/seeds/:id', validate(seedUpdateSchema), async (req, res) => {
   const updated = await seedStore.update(req.params.id, req.body);
-  if (!updated) return res.status(404).json({ error: 'Seed not found', id: req.params.id });
+  if (!updated) {return res.status(404).json({ error: 'Seed not found', id: req.params.id });}
   return res.json(updated);
 });
 
@@ -182,7 +182,7 @@ router.put('/seeds/:id', validate(seedUpdateSchema), async (req, res) => {
  */
 router.delete('/seeds/:id', async (req, res) => {
   const removed = await seedStore.remove(req.params.id);
-  if (!removed) return res.status(404).json({ error: 'Seed not found', id: req.params.id });
+  if (!removed) {return res.status(404).json({ error: 'Seed not found', id: req.params.id });}
   return res.json({ deleted: true, id: req.params.id });
 });
 
@@ -225,7 +225,7 @@ router.post('/scheduler/jobs', validate(jobSchema), (req, res) => {
  */
 router.put('/scheduler/jobs/:id/pause', (req, res) => {
   const job = schedulerService.pauseJob(req.params.id);
-  if (!job) return res.status(404).json({ error: 'Job not found or already stopped', id: req.params.id });
+  if (!job) {return res.status(404).json({ error: 'Job not found or already stopped', id: req.params.id });}
   return res.json(job.toJSON ? job.toJSON() : job);
 });
 
@@ -235,7 +235,7 @@ router.put('/scheduler/jobs/:id/pause', (req, res) => {
  */
 router.put('/scheduler/jobs/:id/resume', (req, res) => {
   const job = schedulerService.resumeJob(req.params.id);
-  if (!job) return res.status(404).json({ error: 'Job not found or not paused', id: req.params.id });
+  if (!job) {return res.status(404).json({ error: 'Job not found or not paused', id: req.params.id });}
   return res.json(job.toJSON ? job.toJSON() : job);
 });
 
@@ -245,7 +245,7 @@ router.put('/scheduler/jobs/:id/resume', (req, res) => {
  */
 router.delete('/scheduler/jobs/:id', (req, res) => {
   const removed = schedulerService.removeJob(req.params.id);
-  if (!removed) return res.status(404).json({ error: 'Job not found', id: req.params.id });
+  if (!removed) {return res.status(404).json({ error: 'Job not found', id: req.params.id });}
   return res.json({ deleted: true, id: req.params.id });
 });
 
