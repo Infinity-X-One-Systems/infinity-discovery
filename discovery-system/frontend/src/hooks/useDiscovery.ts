@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { submitDiscovery, getReport } from '@/lib/api';
 import { Report, DiscoveryOptions, AgentStatus } from '@/lib/types';
 
@@ -58,6 +58,7 @@ export function useDiscovery(): UseDiscoveryReturn {
   const [error, setError] = useState<string | null>(null);
   const reportIdRef = useRef<string | null>(null);
   const pollCountRef = useRef(0);
+  const pollFnRef = useRef<((id: string) => Promise<void>) | null>(null);
 
   const completedCount = agentStates.filter((a) => a.status === 'idle' || a.status === 'error').length;
   const progress = AGENT_IDS.length > 0 ? Math.round((completedCount / AGENT_IDS.length) * 100) : 0;
@@ -81,6 +82,10 @@ export function useDiscovery(): UseDiscoveryReturn {
     }
     pollCountRef.current += 1;
 
+    const scheduleNextPoll = () => {
+      setTimeout(() => { if (pollFnRef.current) { void pollFnRef.current(id); } }, POLL_INTERVAL);
+    };
+
     try {
       const result = await getReport(id);
 
@@ -93,7 +98,7 @@ export function useDiscovery(): UseDiscoveryReturn {
             status: i < done ? 'idle' : i === done ? 'running' : 'pending',
           })),
         );
-        setTimeout(() => pollReport(id), POLL_INTERVAL);
+        scheduleNextPoll();
       } else if (result.status === 'completed') {
         setAgentStates(AGENT_IDS.map((id) => ({ id, status: 'idle' })));
         setReport(result);
@@ -103,9 +108,12 @@ export function useDiscovery(): UseDiscoveryReturn {
         setError('Discovery pipeline failed. Please try again.');
       }
     } catch {
-      setTimeout(() => pollReport(id), POLL_INTERVAL);
+      scheduleNextPoll();
     }
   }, []);
+  useEffect(() => {
+    pollFnRef.current = pollReport;
+  }, [pollReport]);
 
   const launch = useCallback(async () => {
     if (!query.trim() || phase === 'submitting' || phase === 'running') return;
