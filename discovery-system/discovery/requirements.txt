@@ -11,7 +11,7 @@ celery==5.3.6
 kombu==5.3.4
 
 # Database
-sqlalchemy==2.0.27
+sqlalchemy==2.0.47
 psycopg2-binary==2.9.11
 alembic==1.18.4
 
