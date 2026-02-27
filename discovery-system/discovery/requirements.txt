@@ -2,7 +2,7 @@
 aiohttp==3.13.3
 asyncio==3.4.3
 beautifulsoup4==4.12.3
-lxml==5.1.0
+lxml==6.0.2
 httpx==0.26.0
 
 # Queue / Cache
