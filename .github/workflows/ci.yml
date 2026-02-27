@@ -80,7 +80,7 @@ jobs:
           OLLAMA_BASE_URL: http://localhost:11434
           GROQ_API_KEY: ""
           VERTEX_PROJECT: ""
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: discovery-coverage
@@ -177,7 +177,7 @@ jobs:
 
           print("Memory sync complete:", context["synced_at"])
           EOF
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: memory-context
           path: discovery-system/.memory/
@@ -238,7 +238,7 @@ jobs:
           pathlib.Path("simulation_report.json").write_text(json.dumps(report, indent=2))
           print("Simulation complete — risk_score:", report["risk_score"])
           EOF
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: simulation-report
           path: simulation_report.json
