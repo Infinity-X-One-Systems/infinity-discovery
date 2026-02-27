@@ -41,7 +41,7 @@ statsmodels==0.14.1
 scipy==1.12.0
 
 # Report Generation
-markdown==3.5.2
+markdown==3.10.2
 jinja2==3.1.3
 weasyprint==68.0
 
